@@ -38,6 +38,8 @@ create table if not exists public.exam_results (
 );
 
 alter table public.exam_results
+  add column if not exists user_id uuid references public.users(id) on delete cascade;
+alter table public.exam_results
   add column if not exists session_id uuid references public.exam_sessions(id) on delete set null;
 alter table public.exam_results
   add column if not exists package_title text not null default 'Simulasi UKK';
@@ -55,6 +57,12 @@ alter table public.exam_results
   add column if not exists passed boolean not null default false;
 alter table public.exam_results
   add column if not exists created_at timestamptz not null default now();
+
+update public.exam_results er
+set user_id = es.user_id
+from public.exam_sessions es
+where er.user_id is null
+  and er.session_id = es.id;
 
 alter table public.exam_results enable row level security;
 
