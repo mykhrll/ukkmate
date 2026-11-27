@@ -8,7 +8,7 @@
 > **Nama:** Muhamad Khoirul Ramadhan  
 > **NPM:** 2413025012  
 > **Program Studi:** Pendidikan Teknologi Informasi  
-> **Versi Aplikasi:** v0.2.12+24
+> **Versi Aplikasi:** v0.2.13+25
 > **Tautan Repositori:** https://github.com/mykhrll/ukkmate  
 
 ---
@@ -16,7 +16,7 @@
 ## 📌 Ringkasan Aplikasi
 **UKKMate** adalah aplikasi mobile berbasis Flutter untuk membantu siswa SMK berlatih menghadapi Uji Kompetensi Keahlian (UKK). Aplikasi ini memiliki layar latihan, materi, tugas, simulasi CBT, profil siswa, dan portal guru.
 
-Firebase Auth menangani akun; Supabase digunakan untuk data profil, materi, tugas, dan penyimpanan berkas. Integrasi native Google dan migration Firebase-to-Supabase sudah tersedia di kode, tetapi perlu konfigurasi Dashboard serta uji perangkat sebelum dinyatakan aktif untuk pengguna. *Offline-first* masih menjadi target: cache data persisten dan antrean sinkronisasi belum terhubung, sementara layar status sinkronisasi masih menampilkan contoh statis. Mockup pada galeri juga bukan bukti semua alur backend telah berfungsi.
+Firebase Auth menangani akun; Supabase digunakan untuk data profil, materi, tugas, hasil ujian, dan penyimpanan berkas. Seluruh konfigurasi API key/URL client dipisahkan ke berkas `.env` (via `flutter_dotenv`, dengan templat `.env.example`) sehingga tidak lagi tertanam langsung di kode Dart. Mesin cache lokal dan antrean sinkronisasi (`OfflineSyncService`) menyimpan materi, tugas, profil, serta hasil ujian secara persisten di perangkat ketika jaringan terputus. Otomatisasi *keep-alive* GitHub Actions disediakan untuk mencegah proyek Supabase Free Tier terkena auto-pause setelah 7 hari tanpa aktivitas. Mockup pada galeri merupakan dokumentasi antarmuka awal.
 
 ---
 
@@ -56,7 +56,7 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
 
 ---
 
-## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.12)
+## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.13)
 
 1. **Video Splash Screen Sinematik 3 Detik Penuh (v0.2.0):**
    - Menampilkan berkas video animasi resolusi tinggi `assets/splash-screen.mp4` baru yang telah dipersingkat dan dioptimalkan menjadi tepat 3 detik.
@@ -156,6 +156,13 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
     - Menerapkan migration profil dan Firebase Auth bridge pada proyek Supabase yang dipakai aplikasi.
     - Memperjelas pesan saat Firebase menerima akun tetapi Supabase menolak token/profil. Integrasi Firebase Third-Party Auth pada Dashboard Supabase tetap harus aktif agar akses data berhasil.
 
+20. **Konfigurasi `.env`, Perbaikan RLS, Skor Ujian Tepercaya, & Offline Sync Nyata (v0.2.13+25 — Minggu ke-8):**
+    - Memindahkan seluruh konfigurasi/API key Firebase & Supabase client dari kode Dart ke berkas `.env` (`flutter_dotenv` + `EnvConfig`) dengan templat `.env.example`.
+    - Menambahkan workflow `.github/workflows/supabase_keepalive.yml` untuk ping berkala tiap 3 hari guna mencegah Supabase Free Tier auto-pause setelah 7 hari idle.
+    - Menambahkan migration `202611270001_week8_exam_results_and_tasks_fix.sql`: memperbaiki policy RLS `tasks` agar siswa dapat memperbarui status ke `'pending'`, `'in_progress'`, dan `'completed'`, membuka RLS baca `exam_results` milik sendiri, serta membuat RPC `submit_exam_result` untuk menghitung skor akhir dan status kelulusan di sisi server.
+    - Mengimplementasikan `OfflineSyncService` berbasis `SharedPreferences` untuk cache persisten (profil, materi, tugas, hasil ujian) dan antrean sinkronisasi nyata pada `StatusSinkronisasiScreen`.
+    - Menghubungkan `HomeScreen`, `ProfilSiswaScreen` (edit nama/NISN + ubah sandi), `ExamSessionScreen`, `ExamResultScreen` (pembahasan soal), `RiwayatScreen`, serta filter interaktif pada `TugasScreen` dan `MateriScreen` ke data nyata.
+
 ---
 
 ## 📂 Struktur Arsitektur Direktori
@@ -165,8 +172,11 @@ Proyek ini dibangun menggunakan arsitektur modular berbasis fitur (*feature-firs
 ```text
 lib/
 ├── core/                                 # Komponen inti & pondasi aplikasi
+│   ├── config/
+│   │   └── env_config.dart               # Loader konfigurasi .env (flutter_dotenv)
 │   ├── services/
-│   │   └── backend_config.dart           # Jembatan konfigurasi & integrasi Supabase & Firebase
+│   │   ├── backend_config.dart           # Jembatan integrasi Supabase & Firebase
+│   │   └── offline_sync_service.dart     # Cache lokal persisten & antrean sinkronisasi
 │   ├── theme/
 │   │   ├── app_colors.dart               # Brand identity (Navy, Royal Blue, Green, Orange)
 │   │   └── app_text_styles.dart          # Standar tipografi Google Fonts Inter
@@ -210,10 +220,12 @@ lib/
    cd ukkmate
    ```
 
-2. **Unduh dependencies paket:**
+2. **Siapkan `.env` dan unduh dependencies paket:**
    ```bash
+   cp .env.example .env
    flutter pub get
    ```
+   *(Isi `.env` dengan URL/Publishable Key Supabase serta API key client Firebase sesuai proyek Anda.)*
 
 ### Konfigurasi Firebase Flutter
 ```bash
@@ -230,7 +242,8 @@ flutter pub get
 
 ### Konfigurasi Supabase Flutter
 - Simpan Project URL dan publishable key di `BackendConfig`; publishable key memang ditujukan untuk aplikasi client.
-- Jalankan migration `202611120001_profile_signup_metadata.sql` lalu `202611120002_firebase_auth_bridge.sql` dari folder `supabase/migrations/` melalui **Supabase → SQL Editor**.
+- Jalankan migration `202611120001_profile_signup_metadata.sql`, `202611120002_firebase_auth_bridge.sql`, lalu `202611270001_week8_exam_results_and_tasks_fix.sql` dari folder `supabase/migrations/` melalui **Supabase → SQL Editor**.
+- Untuk mencegah Supabase Free Tier auto-pause saat idle 7 hari, tambahkan GitHub Repository Secrets `SUPABASE_URL` dan `SUPABASE_PUBLISHABLE_KEY` agar workflow `.github/workflows/supabase_keepalive.yml` aktif menjaga database tetap online.
 - Di **Supabase → Authentication → Third-Party Auth**, tambahkan Firebase dengan Project ID `ukkmate`; Supabase memakai Firebase ID token untuk memeriksa RLS. Jangan gunakan **Authentication → Providers → Google** Supabase untuk tombol Google native aplikasi.
 - Buat bucket private `avatars`, `materials`, dan `assignments`, lalu jalankan policies Storage yang sesuai dengan pola path `<firebase-uid>/...`.
 - Pastikan schema `public` tersedia di Data API dan policy RLS tabel `users`, `materials`, serta `tasks` sudah aktif.
