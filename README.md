@@ -8,7 +8,7 @@
 > **Nama:** Muhamad Khoirul Ramadhan  
 > **NPM:** 2413025012  
 > **Program Studi:** Pendidikan Teknologi Informasi  
-> **Versi Aplikasi:** v0.2.13+25
+> **Versi Aplikasi:** v0.2.14+26
 > **Tautan Repositori:** https://github.com/mykhrll/ukkmate  
 
 ---
@@ -56,12 +56,11 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
 
 ---
 
-## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.13)
+## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.14)
 
-1. **Video Splash Screen Sinematik 3 Detik Penuh (v0.2.0):**
-   - Menampilkan berkas video animasi resolusi tinggi `assets/splash-screen.mp4` baru yang telah dipersingkat dan dioptimalkan menjadi tepat 3 detik.
-   - Video kini diputar secara utuh hingga selesai (*completion listener*) tanpa dipotong atau terhenti mendadak.
-   - Transisi layar bersih tanpa tampilan splash lama yang berkedip, tanpa tombol lewati, dan tanpa teks footer branding sehingga memberikan kesan visual aplikasi yang profesional.
+1. **Splash Screen Animasi Kode Murni (v0.2.14 — Diperbarui di Minggu ke-8):**
+   - Mengganti pemutar video MP4 (`video_player`) dengan animasi Flutter murni berbasis `AnimationController` dan `CurvedAnimation` (`ScaleTransition`, `FadeTransition`, `SlideTransition`, dan *progress bar* halus berdurasi ~2.3 detik).
+   - Lebih ringan, bebas *frame drop*/kendala decoder di perangkat maupun web, serta memangkas ukuran paket aplikasi karena aset `splash-screen.mp4` tidak lagi dibundel.
 
 
 
@@ -197,7 +196,7 @@ lib/
 │   ├── sinkronisasi/                     # Mesin Offline-First & antrean sinkronisasi
 │   ├── profile/                          # Profil siswa, edit biodata, & tutorial aplikasi
 │   ├── navigation/                       # MainNavigation (Bottom Nav Shell siswa)
-│   ├── splash/                           # Video Splash Screen (assets/splash-screen.mp4)
+│   ├── splash/                           # Splash Screen animasi kode murni (Flutter AnimationController)
 │   └── guru/                             # Portal Guru: Kelas (DaftarAsesi), BankSoal, Dashboard, Pengaturan
 │
 └── main.dart                             # Entry point aplikasi & konfigurasi tema
