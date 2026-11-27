@@ -66,6 +66,66 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
+  Future<void> _showChangePasswordDialog(BuildContext context) async {
+    final passwordController = TextEditingController();
+    final confirmController = TextEditingController();
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Ubah Kata Sandi'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: passwordController,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Kata sandi baru (min. 8 karakter)',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: confirmController,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Konfirmasi kata sandi baru',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final pwd = passwordController.text;
+              if (pwd.length < 8) {
+                _showMessage('Kata sandi minimal 8 karakter.', isError: true);
+                return;
+              }
+              if (pwd != confirmController.text) {
+                _showMessage('Konfirmasi kata sandi tidak cocok.', isError: true);
+                return;
+              }
+              try {
+                await BackendConfig().updatePassword(pwd);
+                if (ctx.mounted) Navigator.pop(ctx);
+                _showMessage('Kata sandi berhasil diperbarui.', isError: false);
+              } catch (error) {
+                _showMessage('Gagal memperbarui kata sandi: $error', isError: true);
+              }
+            },
+            child: const Text('Simpan'),
+          ),
+        ],
+      ),
+    );
+    passwordController.dispose();
+    confirmController.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -233,7 +293,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             icon: Icons.lock_outline,
             title: 'Keamanan Akun',
             subtitle: 'Ubah kata sandi',
-            onTap: () {},
+            onTap: () => _showChangePasswordDialog(context),
           ),
           const Divider(height: 16),
           SettingsItem(
@@ -251,8 +311,26 @@ class _ProfileScreenState extends State<ProfileScreen> {
           SettingsItem(
             icon: Icons.info_outline,
             title: 'Tentang Aplikasi',
-            subtitle: 'Versi ${AppVersion.name}',
-            onTap: () {},
+            subtitle: 'Versi ${AppVersion.full}',
+            onTap: () {
+              showDialog(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Tentang UKKMate'),
+                  content: Text(
+                    'UKKMate v${AppVersion.full}\n'
+                    'Aplikasi Simulasi & Bank Soal Uji Kompetensi Keahlian SMK.\n\n'
+                    'Status: ${BackendConfig().connectionStatusText}',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Tutup'),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ],
       ),

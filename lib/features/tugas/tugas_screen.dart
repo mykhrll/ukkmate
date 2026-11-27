@@ -14,6 +14,7 @@ class TugasScreen extends StatefulWidget {
 class _TugasScreenState extends State<TugasScreen> {
   late Future<List<Map<String, dynamic>>> _tasksFuture;
   String? _uploadingTaskId;
+  int _selectedFilter = 0; // 0: Semua, 1: Dalam Proses, 2: Selesai, 3: Terlewat
 
   @override
   void initState() {
@@ -101,6 +102,22 @@ class _TugasScreenState extends State<TugasScreen> {
                   final activeCount = tasks
                       .where((task) => task['status'] != 'completed')
                       .length;
+                  final now = DateTime.now();
+                  final filteredTasks = tasks.where((task) {
+                    final status = task['status'] as String? ?? 'pending';
+                    final dueDate = DateTime.tryParse(
+                      task['due_date']?.toString() ?? '',
+                    );
+                    return switch (_selectedFilter) {
+                      1 => status == 'in_progress' || status == 'pending',
+                      2 => status == 'completed',
+                      3 =>
+                        status != 'completed' &&
+                            dueDate != null &&
+                            dueDate.isBefore(now),
+                      _ => true,
+                    };
+                  }).toList();
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -108,14 +125,21 @@ class _TugasScreenState extends State<TugasScreen> {
                       const SizedBox(height: 24),
                       _buildFilterTabs(),
                       const SizedBox(height: 24),
-                      _buildListHeader(tasks.length),
+                      _buildListHeader(filteredTasks.length),
                       const SizedBox(height: 16),
-                      if (tasks.isEmpty)
-                        const Center(
-                          child: Text('Belum ada tugas untuk akun ini.'),
+                      if (filteredTasks.isEmpty)
+                        Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 20),
+                            child: Text(
+                              tasks.isEmpty
+                                  ? 'Belum ada tugas untuk akun ini.'
+                                  : 'Tidak ada tugas pada kategori filter ini.',
+                            ),
+                          ),
                         )
                       else
-                        for (final task in tasks) ...[
+                        for (final task in filteredTasks) ...[
                           _buildRemoteTaskCard(task),
                           const SizedBox(height: 16),
                         ],
@@ -318,37 +342,40 @@ class _TugasScreenState extends State<TugasScreen> {
   }
 
   Widget _buildFilterTabs() {
+    const labels = ['Semua', 'Dalam Proses', 'Selesai', 'Terlewat'];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          _buildFilterTab('Semua', true),
-          const SizedBox(width: 8),
-          _buildFilterTab('Dalam Proses', false),
-          const SizedBox(width: 8),
-          _buildFilterTab('Selesai', false),
-          const SizedBox(width: 8),
-          _buildFilterTab('Terlewat', false),
+          for (int i = 0; i < labels.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            _buildFilterTab(labels[i], _selectedFilter == i, () {
+              setState(() => _selectedFilter = i);
+            }),
+          ],
         ],
       ),
     );
   }
 
-  Widget _buildFilterTab(String title, bool isSelected) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
-      decoration: BoxDecoration(
-        color: isSelected ? AppColors.primaryBlue : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(
-          color: isSelected ? AppColors.primaryBlue : AppColors.borderLight,
+  Widget _buildFilterTab(String title, bool isSelected, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.primaryBlue : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? AppColors.primaryBlue : AppColors.borderLight,
+          ),
         ),
-      ),
-      child: Text(
-        title,
-        style: AppTextStyles.caption.copyWith(
-          color: isSelected ? Colors.white : AppColors.textPrimary,
-          fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+        child: Text(
+          title,
+          style: AppTextStyles.caption.copyWith(
+            color: isSelected ? Colors.white : AppColors.textPrimary,
+            fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+          ),
         ),
       ),
     );

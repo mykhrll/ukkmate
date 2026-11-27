@@ -1,46 +1,110 @@
 import 'package:flutter/material.dart';
+import 'package:percent_indicator/percent_indicator.dart';
+import 'package:ukkmate/core/constants/app_version.dart';
+import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
-import 'package:percent_indicator/percent_indicator.dart';
 import 'package:ukkmate/core/utils/date_formatter.dart';
 
-class RiwayatScreen extends StatelessWidget {
+class RiwayatScreen extends StatefulWidget {
   const RiwayatScreen({super.key});
 
   @override
+  State<RiwayatScreen> createState() => _RiwayatScreenState();
+}
+
+class _RiwayatScreenState extends State<RiwayatScreen> {
+  Map<String, dynamic>? _profile;
+  List<Map<String, dynamic>> _results = const [];
+  bool _isLoading = true;
+  int _selectedPeriod = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadHistory();
+  }
+
+  Future<void> _loadHistory() async {
+    setState(() => _isLoading = true);
+    try {
+      final profile = await BackendConfig().getCurrentProfile();
+      final results = await BackendConfig().fetchExamResults();
+      if (!mounted) return;
+      setState(() {
+        _profile = profile;
+        _results = results;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final filtered = _filterResultsByPeriod();
+    final highestScore = filtered.isEmpty
+        ? 0
+        : filtered
+              .map((r) => (r['score'] as num?)?.toInt() ?? 0)
+              .reduce((a, b) => a > b ? a : b);
+    final avgScore = filtered.isEmpty
+        ? 0
+        : (filtered.fold<int>(
+                    0,
+                    (sum, r) => sum + ((r['score'] as num?)?.toInt() ?? 0),
+                  ) /
+                  filtered.length)
+              .round();
+
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(context),
-              const SizedBox(height: 16),
-              _buildSyncBanner(),
-              const SizedBox(height: 24),
-              _buildPortofolioSection(),
-              const SizedBox(height: 24),
-              _buildTabs(),
-              const SizedBox(height: 24),
-              _buildBigBlueCard(),
-              const SizedBox(height: 24),
-              _buildChartCard(),
-              const SizedBox(height: 24),
-              _buildUnitList(),
-              const SizedBox(height: 24),
-              _buildHistoryList(),
-            ],
+        child: RefreshIndicator(
+          onRefresh: _loadHistory,
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildHeader(context),
+                const SizedBox(height: 16),
+                _buildSyncBanner(),
+                const SizedBox(height: 24),
+                _buildPortofolioSection(),
+                const SizedBox(height: 24),
+                _buildTabs(),
+                const SizedBox(height: 24),
+                _buildBigBlueCard(highestScore, avgScore, filtered.length),
+                const SizedBox(height: 24),
+                _buildHistoryList(filtered),
+              ],
+            ),
           ),
         ),
       ),
     );
   }
 
+  List<Map<String, dynamic>> _filterResultsByPeriod() {
+    if (_selectedPeriod != 0) return _results;
+    final cutoff = DateTime.now().subtract(const Duration(days: 30));
+    return _results.where((item) {
+      final dt = DateTime.tryParse(item['created_at']?.toString() ?? '');
+      return dt == null || dt.isAfter(cutoff);
+    }).toList();
+  }
+
   Widget _buildHeader(BuildContext context) {
     final canPop = Navigator.canPop(context);
+    final avatarUrl = _profile?['avatar_url'] as String?;
+    final ImageProvider<Object> avatar = avatarUrl != null
+        ? NetworkImage(avatarUrl)
+        : const AssetImage('assets/pp_default_laki-laki.jpg');
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -68,7 +132,13 @@ class RiwayatScreen extends StatelessWidget {
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('UKKMATE CBT', style: AppTextStyles.caption.copyWith(color: AppColors.primaryBlue, fontWeight: FontWeight.bold)),
+                Text(
+                  'UKKMATE CBT',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.primaryBlue,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
                 Text('Riwayat', style: AppTextStyles.headline3),
               ],
             ),
@@ -84,17 +154,24 @@ class RiwayatScreen extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.circle, color: AppColors.successGreenText, size: 8),
+                  const Icon(
+                    Icons.circle,
+                    color: AppColors.successGreenText,
+                    size: 8,
+                  ),
                   const SizedBox(width: 6),
-                  Text('Tersinkron', style: AppTextStyles.caption.copyWith(color: AppColors.successGreenText, fontWeight: FontWeight.bold)),
+                  Text(
+                    'Tersinkron',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.successGreenText,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
                 ],
               ),
             ),
             const SizedBox(width: 12),
-            const CircleAvatar(
-              radius: 18,
-              backgroundImage: AssetImage('assets/pp_default_laki-laki.jpg'),
-            ),
+            CircleAvatar(radius: 18, backgroundImage: avatar),
           ],
         ),
       ],
@@ -102,6 +179,7 @@ class RiwayatScreen extends StatelessWidget {
   }
 
   Widget _buildSyncBanner() {
+    final pending = _results.where((r) => r['synced'] == false).length;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
@@ -111,12 +189,22 @@ class RiwayatScreen extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.cloud_done, color: AppColors.primaryGreen, size: 20),
+          Icon(
+            pending == 0 ? Icons.cloud_done : Icons.cloud_upload,
+            color: pending == 0
+                ? AppColors.primaryGreen
+                : AppColors.warningOrange,
+            size: 20,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
-              'Seluruh log penilaian offline tersinkronisasi',
-              style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary),
+              pending == 0
+                  ? 'Riwayat ujian tersinkron dengan server & cache lokal'
+                  : '$pending hasil ujian tersimpan lokal menunggu sinkronisasi',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.textSecondary,
+              ),
             ),
           ),
           Container(
@@ -125,7 +213,14 @@ class RiwayatScreen extends StatelessWidget {
               color: AppColors.successGreenBg,
               borderRadius: BorderRadius.circular(4),
             ),
-            child: Text('v2.4 OK', style: AppTextStyles.caption.copyWith(color: AppColors.successGreenText, fontWeight: FontWeight.bold, fontSize: 10)),
+            child: Text(
+              'v${AppVersion.name}',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.successGreenText,
+                fontWeight: FontWeight.bold,
+                fontSize: 10,
+              ),
+            ),
           ),
         ],
       ),
@@ -133,6 +228,8 @@ class RiwayatScreen extends StatelessWidget {
   }
 
   Widget _buildPortofolioSection() {
+    final nama = (_profile?['nama'] as String?)?.trim();
+    final nisn = (_profile?['nisn'] as String?)?.trim();
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
@@ -140,30 +237,38 @@ class RiwayatScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('PORTOFOLIO SISWA RPL', style: AppTextStyles.caption.copyWith(color: AppColors.primaryBlue, fontWeight: FontWeight.bold)),
+              Text(
+                'PORTOFOLIO ASESMEN UKK',
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.primaryBlue,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
               const SizedBox(height: 4),
-              Text('Budi Santoso', style: AppTextStyles.headline3),
+              Text(
+                (nama != null && nama.isNotEmpty) ? nama : 'Peserta UKK',
+                style: AppTextStyles.headline3,
+              ),
               const SizedBox(height: 4),
-              Text('NISN: 0068492019 • SMK Negeri 2 Cimahi', style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
+              Text(
+                'NISN: ${(nisn != null && nisn.isNotEmpty) ? nisn : '-'} • ${DateFormatter.currentAcademicYear}',
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
             ],
           ),
         ),
-        ElevatedButton.icon(
-          onPressed: () {},
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.primaryBlue,
-            foregroundColor: Colors.white,
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-          ),
-          icon: const Icon(Icons.download, size: 16),
-          label: const Text('Unduh Rapor'),
+        IconButton(
+          onPressed: _loadHistory,
+          icon: const Icon(Icons.refresh, color: AppColors.primaryBlue),
         ),
       ],
     );
   }
 
   Widget _buildTabs() {
+    const labels = ['30 Hari Terakhir', 'Semua Sesi'];
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
@@ -172,9 +277,13 @@ class RiwayatScreen extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Expanded(child: _buildTabItem('Bulan Ini', true)),
-          Expanded(child: _buildTabItem('Semester Genap', false)),
-          Expanded(child: _buildTabItem('Sepanjang Masa', false)),
+          for (int i = 0; i < labels.length; i++)
+            Expanded(
+              child: GestureDetector(
+                onTap: () => setState(() => _selectedPeriod = i),
+                child: _buildTabItem(labels[i], _selectedPeriod == i),
+              ),
+            ),
         ],
       ),
     );
@@ -187,7 +296,13 @@ class RiwayatScreen extends StatelessWidget {
         color: isSelected ? Colors.white : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         boxShadow: isSelected
-            ? [BoxShadow(color: Colors.black.withValues(alpha: 0.05), blurRadius: 4, offset: const Offset(0, 2))]
+            ? [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 4,
+                  offset: const Offset(0, 2),
+                ),
+              ]
             : [],
       ),
       alignment: Alignment.center,
@@ -201,7 +316,14 @@ class RiwayatScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildBigBlueCard() {
+  Widget _buildBigBlueCard(int highestScore, int avgScore, int sessionCount) {
+    final isKompeten = avgScore >= 75;
+    final statusHeadline = sessionCount == 0
+        ? 'BELUM ADA SESI'
+        : isKompeten
+        ? 'SIAP UJIAN'
+        : 'PERLU LATIHAN';
+
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -218,7 +340,10 @@ class RiwayatScreen extends StatelessWidget {
                 children: [
                   const Icon(Icons.verified, color: Colors.white, size: 16),
                   const SizedBox(width: 8),
-                  Text('Standar LSP - P1 BNSP', style: AppTextStyles.caption.copyWith(color: Colors.white)),
+                  Text(
+                    'Standar LSP - P1 BNSP',
+                    style: AppTextStyles.caption.copyWith(color: Colors.white),
+                  ),
                 ],
               ),
               Container(
@@ -227,330 +352,195 @@ class RiwayatScreen extends StatelessWidget {
                   color: Colors.white.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(4),
                 ),
-                child: Text('Klaster: Web Dev', style: AppTextStyles.caption.copyWith(color: Colors.white, fontSize: 10)),
+                child: Text(
+                  'Rata-rata: $avgScore',
+                  style: AppTextStyles.caption.copyWith(
+                    color: Colors.white,
+                    fontSize: 10,
+                  ),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 24),
-          Text('Status Proyeksi Kelulusan', style: AppTextStyles.caption.copyWith(color: Colors.white.withValues(alpha: 0.8))),
+          const SizedBox(height: 20),
+          Text(
+            'Status Proyeksi Kelulusan',
+            style: AppTextStyles.caption.copyWith(
+              color: Colors.white.withValues(alpha: 0.8),
+            ),
+          ),
           const SizedBox(height: 4),
           Row(
             children: [
-              Text('SANGAT SIAP', style: AppTextStyles.headline3.copyWith(color: Colors.white, fontSize: 24)),
-              const SizedBox(width: 12),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryGreen,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text('KOMPETEN', style: AppTextStyles.caption.copyWith(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 10)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            'Berdasarkan capaian akumulatif, Anda berpeluang lulus predikat Unggul pada Uji Kompetensi Keahlian SMK ${DateFormatter.currentYear}.',
-            style: AppTextStyles.caption.copyWith(color: Colors.white.withValues(alpha: 0.9)),
-          ),
-          const SizedBox(height: 24),
-          Row(
-            children: [
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.adjust, color: Colors.white, size: 14),
-                          const SizedBox(width: 6),
-                          Text('Skor Tertinggi', style: AppTextStyles.caption.copyWith(color: Colors.white)),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      RichText(
-                        text: TextSpan(
-                          text: '92 ',
-                          style: AppTextStyles.headline3.copyWith(color: Colors.white),
-                          children: [
-                            TextSpan(text: '/ 100', style: AppTextStyles.caption.copyWith(color: Colors.white.withValues(alpha: 0.7))),
-                          ],
-                        ),
-                      ),
-                      Text('Paket A RPL (Fullstack)', style: AppTextStyles.caption.copyWith(color: Colors.white.withValues(alpha: 0.7), fontSize: 10)),
-                    ],
-                  ),
+              Text(
+                statusHeadline,
+                style: AppTextStyles.headline3.copyWith(
+                  color: Colors.white,
+                  fontSize: 22,
                 ),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          const Icon(Icons.history, color: Colors.white, size: 14),
-                          const SizedBox(width: 6),
-                          Text('Sesi CBT Selesai', style: AppTextStyles.caption.copyWith(color: Colors.white)),
-                        ],
-                      ),
-                      const SizedBox(height: 8),
-                      RichText(
-                        text: TextSpan(
-                          text: '12 ',
-                          style: AppTextStyles.headline3.copyWith(color: Colors.white),
-                          children: [
-                            TextSpan(text: 'Ujian', style: AppTextStyles.caption.copyWith(color: Colors.white.withValues(alpha: 0.7))),
-                          ],
-                        ),
-                      ),
-                      Text('100% Tuntas', style: AppTextStyles.caption.copyWith(color: AppColors.primaryGreen, fontSize: 10, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildChartCard() {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryBlue.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const Icon(Icons.trending_up, color: AppColors.primaryBlue),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Tren Simulasi UKK', style: AppTextStyles.headline3.copyWith(fontSize: 16)),
-                    Text('Kurva Progres Skor Bulanan (Jan - Apr)', style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary, fontSize: 11)),
-                  ],
-                ),
-              ),
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  Text('+26\nPoin', style: AppTextStyles.headline3.copyWith(color: AppColors.primaryBlue, fontSize: 16), textAlign: TextAlign.right),
-                  Text('Peningkatan', style: AppTextStyles.caption.copyWith(color: AppColors.primaryGreen, fontSize: 10, fontWeight: FontWeight.bold)),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          // Placeholder for Chart - using an image or custom painter in real app
-          Container(
-            height: 150,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: AppColors.backgroundLight,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: const Center(child: Text('Chart Placeholder', style: TextStyle(color: Colors.grey))),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.successGreenBg.withValues(alpha: 0.5),
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Row(
-              children: [
-                const Icon(Icons.auto_graph, color: AppColors.primaryGreen, size: 20),
+              if (sessionCount > 0) ...[
                 const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    'Konsistensi Positif! Nilai Anda melampaui KKM sejak Maret dan terus meningkat stabil +4 poin pada April.',
-                    style: AppTextStyles.caption.copyWith(color: AppColors.textPrimary, fontSize: 11),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildUnitList() {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Penguasaan Unit SKKNI RPL', style: AppTextStyles.headline3.copyWith(fontSize: 16)),
-                    Text('Berdasarkan 4 Elemen Pokok Skema Junior Developer', style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary, fontSize: 11)),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryBlue.withValues(alpha: 0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Column(
-                  children: [
-                    Text('4', style: AppTextStyles.headline3.copyWith(color: AppColors.primaryBlue, fontSize: 14)),
-                    Text('Unit', style: AppTextStyles.caption.copyWith(color: AppColors.primaryBlue, fontSize: 10)),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          _buildUnitItem('SANGAT MENGUASAI', AppColors.primaryGreen, 'Pemrograman Berorientasi Objek & M', '94%', 'J.620100.017.01 (OOP)', '16/17 Soal Benar', 0.94),
-          const Divider(height: 32),
-          _buildUnitItem('KOMPETEN', AppColors.primaryBlue, 'Perancangan Basis Data & SQL Query', '88%', 'J.620100.015.01 (Relational DB)', '14/16 Soal Benar', 0.88),
-          const Divider(height: 32),
-          _buildUnitItem('KOMPETEN', AppColors.primaryBlue, 'RESTful API & Integrasi Backend', '82%', 'J.620100.023.02 (API Services)', '13/16 Soal Benar', 0.82),
-          const Divider(height: 32),
-          _buildUnitItem('PERLU PENGUATAN', AppColors.warningOrange, 'Pengujian Sistem & Security', '68%', 'J.620100.025.01 (Unit Test & XSS)', 'Lebih Remedial →', 0.68),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildUnitItem(String status, Color statusColor, String title, String percentage, String code, String subtitleRight, double percent) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(Icons.circle, color: statusColor, size: 8),
-            const SizedBox(width: 8),
-            Text(status, style: AppTextStyles.caption.copyWith(color: statusColor, fontWeight: FontWeight.bold, fontSize: 10)),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Expanded(child: Text(title, style: AppTextStyles.bodyText.copyWith(fontWeight: FontWeight.bold))),
-            Text(percentage, style: AppTextStyles.headline3.copyWith(color: statusColor, fontSize: 16)),
-          ],
-        ),
-        const SizedBox(height: 8),
-        LinearPercentIndicator(
-          padding: EdgeInsets.zero,
-          lineHeight: 6,
-          percent: percent,
-          backgroundColor: AppColors.borderLight,
-          progressColor: statusColor,
-          barRadius: const Radius.circular(3),
-        ),
-        const SizedBox(height: 8),
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Text(code, style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary, fontSize: 11)),
-            Text(subtitleRight, style: AppTextStyles.caption.copyWith(color: statusColor, fontWeight: FontWeight.bold, fontSize: 11)),
-          ],
-        ),
-      ],
-    );
-  }
-
-  Widget _buildHistoryList() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            Row(
-              children: [
                 Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryBlue.withValues(alpha: 0.1),
-                    shape: BoxShape.circle,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
                   ),
-                  child: const Icon(Icons.history, color: AppColors.primaryBlue, size: 16),
-                ),
-                const SizedBox(width: 12),
-                Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Riwayat Ujian Terakhir', style: AppTextStyles.headline3.copyWith(fontSize: 16)),
-                    Text('Sesi simulasi & bank soal CBT', style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary, fontSize: 11)),
-                  ],
+                  decoration: BoxDecoration(
+                    color: isKompeten
+                        ? AppColors.primaryGreen
+                        : AppColors.warningOrange,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    isKompeten ? 'KOMPETEN' : 'REMEDIAL',
+                    style: AppTextStyles.caption.copyWith(
+                      color: Colors.white,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 10,
+                    ),
+                  ),
                 ),
               ],
+            ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Skor Tertinggi',
+                        style: AppTextStyles.caption.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '$highestScore / 100',
+                        style: AppTextStyles.headline3.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Sesi CBT Selesai',
+                        style: AppTextStyles.caption.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '$sessionCount Ujian',
+                        style: AppTextStyles.headline3.copyWith(
+                          color: Colors.white,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (sessionCount > 0) ...[
+            const SizedBox(height: 16),
+            LinearPercentIndicator(
+              padding: EdgeInsets.zero,
+              lineHeight: 6,
+              percent: (avgScore / 100).clamp(0.0, 1.0),
+              backgroundColor: Colors.white.withValues(alpha: 0.25),
+              progressColor: Colors.white,
+              barRadius: const Radius.circular(3),
             ),
-            Text('12 Total', style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildHistoryList(List<Map<String, dynamic>> items) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Text(
+              'Riwayat Ujian Terakhir',
+              style: AppTextStyles.headline3.copyWith(fontSize: 16),
+            ),
+            Text(
+              '${items.length} Total',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.textSecondary,
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 16),
-        _buildHistoryItem('#12', 'Simulasi Mandiri Paket A RPL', '${DateFormatter.formatShortDate(DateTime.now().subtract(const Duration(days: 1)))} • 40 Butir Soal', '88', true),
-        const SizedBox(height: 12),
-        _buildHistoryItem('#11', 'Latihan Quiz Database & Query', '${DateFormatter.formatShortDate(DateTime.now().subtract(const Duration(days: 3)))} • 25 Soal', '86', true),
-        const SizedBox(height: 12),
-        _buildHistoryItem('#10', 'Tryout Terjadwal Sekolah (S..', '${DateFormatter.formatShortDate(DateTime.now().subtract(const Duration(days: 7)))} • 50 Soal', '92', true),
-        const SizedBox(height: 16),
-        SizedBox(
-          width: double.infinity,
-          child: TextButton(
-            onPressed: () {},
-            style: TextButton.styleFrom(
-              backgroundColor: AppColors.primaryBlue.withValues(alpha: 0.1),
-              foregroundColor: AppColors.primaryBlue,
-              padding: const EdgeInsets.symmetric(vertical: 16),
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        if (_isLoading)
+          const Center(child: CircularProgressIndicator())
+        else if (items.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(color: AppColors.borderLight),
             ),
-            child: const Text('Muat Riwayat Lebih Lama (9 Sesi)'),
-          ),
-        ),
+            child: Text(
+              'Belum ada riwayat simulasi ujian tersimpan. Mulai simulasi CBT dari Beranda untuk mencatat skor Anda.',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.textSecondary,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          )
+        else
+          for (int i = 0; i < items.length; i++) ...[
+            _buildHistoryItem(items.length - i, items[i]),
+            const SizedBox(height: 12),
+          ],
       ],
     );
   }
 
-  Widget _buildHistoryItem(String id, String title, String subtitle, String score, bool hasReviewBtn) {
+  Widget _buildHistoryItem(int number, Map<String, dynamic> item) {
+    final title = item['package_title'] as String? ?? 'Simulasi UKK';
+    final category = item['category'] as String? ?? 'RPL';
+    final score = (item['score'] as num?)?.toInt() ?? 0;
+    final total = (item['total_questions'] as num?)?.toInt() ?? 0;
+    final correct = (item['correct_answers'] as num?)?.toInt() ?? 0;
+    final passed = item['passed'] as bool? ?? (score >= 75);
+    final synced = item['synced'] != false;
+    final createdAt = DateTime.tryParse(item['created_at']?.toString() ?? '');
+    final dateText = createdAt == null
+        ? 'Hari ini'
+        : DateFormatter.formatShortDate(createdAt.toLocal());
+
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -568,72 +558,94 @@ class RiwayatScreen extends StatelessWidget {
                   color: AppColors.primaryBlue.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(4),
                 ),
-                child: Text(id, style: AppTextStyles.caption.copyWith(color: AppColors.primaryBlue, fontWeight: FontWeight.bold)),
+                child: Text(
+                  '#$number',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.primaryBlue,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: AppTextStyles.bodyText.copyWith(fontWeight: FontWeight.bold)),
+                    Text(
+                      title,
+                      style: AppTextStyles.bodyText.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                     const SizedBox(height: 4),
-                    Text(subtitle, style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
+                    Text(
+                      '$dateText • $category • $correct/$total benar',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
                   ],
                 ),
               ),
               RichText(
                 text: TextSpan(
-                  text: score,
-                  style: AppTextStyles.headline3.copyWith(color: AppColors.primaryBlue, fontSize: 20),
+                  text: '$score',
+                  style: AppTextStyles.headline3.copyWith(
+                    color: passed ? AppColors.primaryBlue : AppColors.warningOrange,
+                    fontSize: 20,
+                  ),
                   children: [
-                    TextSpan(text: ' / 100', style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary)),
+                    TextSpan(
+                      text: ' / 100',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
                   ],
                 ),
               ),
             ],
           ),
-          if (hasReviewBtn) ...[
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.successGreenBg,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.circle, color: AppColors.successGreenText, size: 8),
-                      const SizedBox(width: 4),
-                      Text('KOMPETEN', style: AppTextStyles.caption.copyWith(color: AppColors.successGreenText, fontWeight: FontWeight.bold, fontSize: 10)),
-                    ],
-                  ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: passed
+                      ? AppColors.successGreenBg
+                      : AppColors.warningOrange.withValues(alpha: 0.15),
+                  borderRadius: BorderRadius.circular(4),
                 ),
-                const SizedBox(width: 8),
-                Row(
-                  children: [
-                    const Icon(Icons.cloud_done_outlined, color: AppColors.primaryGreen, size: 14),
-                    const SizedBox(width: 4),
-                    Text('Tersinkron', style: AppTextStyles.caption.copyWith(color: AppColors.textSecondary, fontSize: 10)),
-                  ],
-                ),
-                const Spacer(),
-                OutlinedButton.icon(
-                  onPressed: () {},
-                  icon: const Icon(Icons.rate_review_outlined, size: 14),
-                  label: const Text('Review Soal', style: TextStyle(fontSize: 11)),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.primaryBlue,
-                    side: const BorderSide(color: AppColors.borderLight),
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                    minimumSize: Size.zero,
-                    tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                child: Text(
+                  passed ? 'KOMPETEN' : 'PERLU LATIHAN',
+                  style: AppTextStyles.caption.copyWith(
+                    color: passed
+                        ? AppColors.successGreenText
+                        : AppColors.warningOrange,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 10,
                   ),
                 ),
-              ],
-            ),
-          ]
+              ),
+              const SizedBox(width: 8),
+              Icon(
+                synced ? Icons.cloud_done_outlined : Icons.schedule,
+                color: synced
+                    ? AppColors.primaryGreen
+                    : AppColors.warningOrange,
+                size: 14,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                synced ? 'Tersinkron' : 'Antrean Offline',
+                style: AppTextStyles.caption.copyWith(
+                  color: AppColors.textSecondary,
+                  fontSize: 10,
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );

@@ -13,11 +13,20 @@ class MateriScreen extends StatefulWidget {
 
 class _MateriScreenState extends State<MateriScreen> {
   late Future<List<Map<String, dynamic>>> _materialsFuture;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+  String _selectedCategory = 'Semua';
 
   @override
   void initState() {
     super.initState();
     _materialsFuture = BackendConfig().fetchMaterials();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   Future<void> _refreshMaterials() async {
@@ -81,6 +90,26 @@ class _MateriScreenState extends State<MateriScreen> {
                     );
                   }
                   final materials = snapshot.data ?? const [];
+                  final query = _searchQuery.trim().toLowerCase();
+                  final filteredMaterials = materials.where((material) {
+                    final title =
+                        (material['title'] as String? ?? '').toLowerCase();
+                    final content =
+                        (material['content'] as String? ?? '').toLowerCase();
+                    final category =
+                        (material['category'] as String? ?? 'Umum');
+                    final matchesCategory =
+                        _selectedCategory == 'Semua' ||
+                        category.toLowerCase().contains(
+                          _selectedCategory.toLowerCase(),
+                        );
+                    final matchesQuery =
+                        query.isEmpty ||
+                        title.contains(query) ||
+                        content.contains(query) ||
+                        category.toLowerCase().contains(query);
+                    return matchesCategory && matchesQuery;
+                  }).toList();
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -90,14 +119,21 @@ class _MateriScreenState extends State<MateriScreen> {
                       const SizedBox(height: 16),
                       _buildCategoryChips(),
                       const SizedBox(height: 24),
-                      _buildListHeader(materials.length),
+                      _buildListHeader(filteredMaterials.length),
                       const SizedBox(height: 16),
-                      if (materials.isEmpty)
-                        const Center(
-                          child: Text('Belum ada materi yang diterbitkan.'),
+                      if (filteredMaterials.isEmpty)
+                        Center(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 20),
+                            child: Text(
+                              materials.isEmpty
+                                  ? 'Belum ada materi yang diterbitkan.'
+                                  : 'Tidak ada materi yang sesuai pencarian/filter.',
+                            ),
+                          ),
                         )
                       else
-                        for (final material in materials) ...[
+                        for (final material in filteredMaterials) ...[
                           _buildMateriCard(
                             material['title'] as String? ?? 'Materi',
                             material['content'] as String? ?? '',
@@ -237,75 +273,64 @@ class _MateriScreenState extends State<MateriScreen> {
         borderRadius: BorderRadius.circular(12),
         border: Border.all(color: AppColors.borderLight),
       ),
-      child: const TextField(
+      child: TextField(
+        controller: _searchController,
+        onChanged: (value) => setState(() => _searchQuery = value),
         decoration: InputDecoration(
-          icon: Icon(Icons.search, color: AppColors.textSecondary),
+          icon: const Icon(Icons.search, color: AppColors.textSecondary),
           hintText: 'Cari judul materi, topik...',
-          hintStyle: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+          hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
           border: InputBorder.none,
-          suffixIcon: Icon(Icons.tune, color: AppColors.textSecondary),
+          suffixIcon: _searchQuery.isNotEmpty
+              ? IconButton(
+                  icon: const Icon(Icons.close, color: AppColors.textSecondary),
+                  onPressed: () {
+                    _searchController.clear();
+                    setState(() => _searchQuery = '');
+                  },
+                )
+              : const Icon(Icons.tune, color: AppColors.textSecondary),
         ),
       ),
     );
   }
 
   Widget _buildCategoryChips() {
+    const categories = ['Semua', 'RPL', 'TKJ', 'Multimedia'];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
         children: [
-          Chip(
-            label: const Text('Semua'),
-            backgroundColor: AppColors.primaryBlue,
-            labelStyle: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: 12,
+          for (int i = 0; i < categories.length; i++) ...[
+            if (i > 0) const SizedBox(width: 8),
+            ChoiceChip(
+              label: Text(categories[i]),
+              selected: _selectedCategory == categories[i],
+              onSelected: (_) {
+                setState(() => _selectedCategory = categories[i]);
+              },
+              selectedColor: AppColors.primaryBlue,
+              backgroundColor: Colors.white,
+              showCheckmark: false,
+              labelStyle: TextStyle(
+                color: _selectedCategory == categories[i]
+                    ? Colors.white
+                    : AppColors.textPrimary,
+                fontWeight: _selectedCategory == categories[i]
+                    ? FontWeight.bold
+                    : FontWeight.normal,
+                fontSize: 12,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(
+                  color: _selectedCategory == categories[i]
+                      ? Colors.transparent
+                      : AppColors.borderLight,
+                ),
+              ),
             ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: Colors.transparent),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Chip(
-            label: const Text('RPL'),
-            backgroundColor: Colors.white,
-            labelStyle: const TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 12,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: AppColors.borderLight),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Chip(
-            label: const Text('TKJ'),
-            backgroundColor: Colors.white,
-            labelStyle: const TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 12,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: AppColors.borderLight),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Chip(
-            label: const Text('Multimedia'),
-            backgroundColor: Colors.white,
-            labelStyle: const TextStyle(
-              color: AppColors.textPrimary,
-              fontSize: 12,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: AppColors.borderLight),
-            ),
-          ),
+          ],
         ],
       ),
     );

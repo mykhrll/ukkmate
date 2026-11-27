@@ -1,20 +1,53 @@
 import 'package:flutter/material.dart';
+import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
+import 'package:ukkmate/core/utils/date_formatter.dart';
+import 'package:ukkmate/features/bantuan/bantuan_screen.dart';
+import 'package:ukkmate/features/exam/exam_session_screen.dart';
+import 'package:ukkmate/features/home/widgets/competency_card.dart';
 import 'package:ukkmate/features/home/widgets/menu_card.dart';
 import 'package:ukkmate/features/home/widgets/stats_card.dart';
-import 'package:ukkmate/features/home/widgets/competency_card.dart';
-import 'package:ukkmate/features/exam/exam_session_screen.dart';
-import 'package:ukkmate/features/tugas/tugas_screen.dart';
-import 'package:ukkmate/features/materi/materi_screen.dart';
-import 'package:ukkmate/features/bantuan/bantuan_screen.dart';
 import 'package:ukkmate/features/latihan/latihan_mandiri_screen.dart';
-import 'package:ukkmate/core/utils/date_formatter.dart';
+import 'package:ukkmate/features/materi/materi_screen.dart';
+import 'package:ukkmate/features/tugas/tugas_screen.dart';
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   final void Function(int index)? onNavigateTab;
 
   const HomeScreen({super.key, this.onNavigateTab});
+
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  Map<String, dynamic>? _profile;
+  int _points = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDashboardData();
+  }
+
+  Future<void> _loadDashboardData() async {
+    try {
+      final profile = await BackendConfig().getCurrentProfile();
+      final results = await BackendConfig().fetchExamResults();
+      final computedPoints = results.fold<int>(
+        0,
+        (sum, item) => sum + ((item['score'] as num?)?.toInt() ?? 0) * 10,
+      );
+      if (!mounted) return;
+      setState(() {
+        _profile = profile;
+        _points = computedPoints;
+      });
+    } catch (_) {
+      // Keep graceful defaults when offline or unauthenticated (e.g. widget tests)
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,38 +77,59 @@ class HomeScreen extends StatelessWidget {
   }
 
   Widget _buildHeader() {
+    final nama = (_profile?['nama'] as String?)?.trim();
+    final displayName = (nama != null && nama.isNotEmpty) ? nama : 'Peserta UKK';
+    final role = (_profile?['role'] as String?) ?? 'siswa';
+    final roleLabel = role == 'guru'
+        ? 'Guru Pendamping'
+        : role == 'admin'
+        ? 'Admin Prodi'
+        : 'Siswa SMK';
+    final avatarUrl = _profile?['avatar_url'] as String?;
+    final ImageProvider<Object> avatar = avatarUrl != null
+        ? NetworkImage(avatarUrl)
+        : const AssetImage('assets/pp_default_laki-laki.jpg');
+
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Row(
-          children: [
-            const CircleAvatar(
-              radius: 24,
-              backgroundImage: AssetImage('assets/pp_default_laki-laki.jpg'),
-            ),
-            const SizedBox(width: 16),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Hi, Muhamad Zidan', style: AppTextStyles.headline3),
-                const SizedBox(height: 4),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryBlue.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(4),
-                  ),
-                  child: Text(
-                    'Siswa SMK',
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.primaryBlue,
-                      fontWeight: FontWeight.bold,
+        Expanded(
+          child: Row(
+            children: [
+              CircleAvatar(radius: 24, backgroundImage: avatar),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Hi, $displayName',
+                      style: AppTextStyles.headline3,
+                      overflow: TextOverflow.ellipsis,
                     ),
-                  ),
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.primaryBlue.withValues(alpha: 0.1),
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                      child: Text(
+                        roleLabel,
+                        style: AppTextStyles.caption.copyWith(
+                          color: AppColors.primaryBlue,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
         Row(
           children: [
@@ -87,10 +141,14 @@ class HomeScreen extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.star, color: AppColors.warningOrange, size: 16),
+                  const Icon(
+                    Icons.star,
+                    color: AppColors.warningOrange,
+                    size: 16,
+                  ),
                   const SizedBox(width: 4),
                   Text(
-                    '7,500 pts',
+                    '$_points pts',
                     style: AppTextStyles.caption.copyWith(
                       color: AppColors.warningOrange,
                       fontWeight: FontWeight.bold,
@@ -153,9 +211,7 @@ class HomeScreen extends StatelessWidget {
           const SizedBox(height: 16),
           Text(
             'Siap hadapi Uji Kompetensi Keahlian?',
-            style: AppTextStyles.headline3.copyWith(
-              color: Colors.white,
-            ),
+            style: AppTextStyles.headline3.copyWith(color: Colors.white),
           ),
           const SizedBox(height: 24),
           ElevatedButton(
@@ -165,7 +221,7 @@ class HomeScreen extends StatelessWidget {
                 MaterialPageRoute(
                   builder: (context) => const ExamSessionScreen(),
                 ),
-              );
+              ).then((_) => _loadDashboardData());
             },
             style: ElevatedButton.styleFrom(
               backgroundColor: Colors.white,
@@ -207,7 +263,10 @@ class HomeScreen extends StatelessWidget {
           icon: Icons.assignment,
           color: AppColors.primaryBlue,
           onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const TugasScreen()));
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const TugasScreen()),
+            );
           },
         ),
         MenuCard(
@@ -215,7 +274,10 @@ class HomeScreen extends StatelessWidget {
           icon: Icons.menu_book,
           color: AppColors.primaryGreen,
           onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const MateriScreen()));
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const MateriScreen()),
+            );
           },
         ),
         MenuCard(
@@ -223,7 +285,10 @@ class HomeScreen extends StatelessWidget {
           icon: Icons.help_outline,
           color: Colors.purple,
           onTap: () {
-            Navigator.push(context, MaterialPageRoute(builder: (_) => const BantuanScreen()));
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const BantuanScreen()),
+            );
           },
         ),
       ],
