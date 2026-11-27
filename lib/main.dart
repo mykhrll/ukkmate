@@ -1,16 +1,20 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:ukkmate/features/splash/splash_screen.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:ukkmate/core/theme/app_colors.dart';
-import 'package:ukkmate/firebase_options.dart';
+import 'package:ukkmate/core/config/env_config.dart';
 import 'package:ukkmate/core/services/backend_config.dart';
+import 'package:ukkmate/core/theme/app_colors.dart';
+import 'package:ukkmate/features/splash/splash_screen.dart';
+import 'package:ukkmate/firebase_options.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  await EnvConfig.load();
+  if (EnvConfig.firebaseProjectId.isNotEmpty) {
+    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  }
   await BackendConfig().initialize();
 
   runApp(const MyApp());

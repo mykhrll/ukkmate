@@ -1,5 +1,6 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
+import 'package:ukkmate/core/config/env_config.dart';
 
 class DefaultFirebaseOptions {
   static FirebaseOptions get currentPlatform {
@@ -25,57 +26,86 @@ class DefaultFirebaseOptions {
     }
   }
 
-  static const FirebaseOptions android = FirebaseOptions(
-    apiKey: 'AIzaSyDwklPK_BBgYcCaKtV2tdZPSWwXF4VIwFo',
-    appId: '1:318721086619:android:da9e905fefd7f506f9e23e',
-    messagingSenderId: '318721086619',
-    projectId: 'ukkmate',
-    storageBucket: 'ukkmate.firebasestorage.app',
-  );
-  static const FirebaseOptions ios = FirebaseOptions(
-    apiKey: 'AIzaSyAyI86QgvDZscL8CNAvrHXM2EBECeYqrik',
-    appId: '1:318721086619:ios:94f26ab453c2092ef9e23e',
-    messagingSenderId: '318721086619',
-    projectId: 'ukkmate',
-    storageBucket: 'ukkmate.firebasestorage.app',
-    androidClientId: '318721086619-8fcs1queafefgi246kr6be0sdjcb7tfi.apps.googleusercontent.com',
-    iosClientId: '318721086619-3ndkfeaalfktpneiva8gf4lpb0gsesr7.apps.googleusercontent.com',
-    iosBundleId: 'com.example.ukkmate',
-  );
-  static const FirebaseOptions macos = FirebaseOptions(
-    apiKey: 'REPLACE_WITH_MACOS_API_KEY',
-    appId: 'REPLACE_WITH_MACOS_APP_ID',
-    messagingSenderId: 'REPLACE_WITH_MACOS_MESSAGING_SENDER_ID',
-    projectId: 'ukkmate',
-    storageBucket: 'ukkmate.firebasestorage.app',
-    iosBundleId: 'com.example.ukkmate',
-  );
+  static FirebaseOptions get android => FirebaseOptions(
+        apiKey: EnvConfig.firebaseAndroidApiKey,
+        appId: EnvConfig.firebaseAndroidAppId,
+        messagingSenderId: EnvConfig.firebaseMessagingSenderId,
+        projectId: EnvConfig.firebaseProjectId,
+        storageBucket: EnvConfig.firebaseStorageBucket,
+      );
 
-  static const FirebaseOptions windows = FirebaseOptions(
-    apiKey: 'REPLACE_WITH_WINDOWS_API_KEY',
-    appId: 'REPLACE_WITH_WINDOWS_APP_ID',
-    messagingSenderId: 'REPLACE_WITH_WINDOWS_MESSAGING_SENDER_ID',
-    projectId: 'ukkmate',
-    authDomain: 'ukkmate.firebaseapp.com',
-    storageBucket: 'ukkmate.firebasestorage.app',
-  );
+  static FirebaseOptions get ios => FirebaseOptions(
+        apiKey: EnvConfig.firebaseIosApiKey,
+        appId: EnvConfig.firebaseIosAppId,
+        messagingSenderId: EnvConfig.firebaseMessagingSenderId,
+        projectId: EnvConfig.firebaseProjectId,
+        storageBucket: EnvConfig.firebaseStorageBucket,
+        androidClientId: EnvConfig.firebaseIosAndroidClientId,
+        iosClientId: EnvConfig.firebaseIosClientId,
+        iosBundleId: EnvConfig.firebaseIosBundleId,
+      );
 
-  static const FirebaseOptions linux = FirebaseOptions(
-    apiKey: 'REPLACE_WITH_LINUX_API_KEY',
-    appId: 'REPLACE_WITH_LINUX_APP_ID',
-    messagingSenderId: 'REPLACE_WITH_LINUX_MESSAGING_SENDER_ID',
-    projectId: 'ukkmate',
-    authDomain: 'ukkmate.firebaseapp.com',
-    storageBucket: 'ukkmate.firebasestorage.app',
-  );
+  static FirebaseOptions get macos => FirebaseOptions(
+        apiKey: EnvConfig.get(
+          'FIREBASE_MACOS_API_KEY',
+          fallback: 'REPLACE_WITH_MACOS_API_KEY',
+        ),
+        appId: EnvConfig.get(
+          'FIREBASE_MACOS_APP_ID',
+          fallback: 'REPLACE_WITH_MACOS_APP_ID',
+        ),
+        messagingSenderId: EnvConfig.get(
+          'FIREBASE_MACOS_MESSAGING_SENDER_ID',
+          fallback: 'REPLACE_WITH_MACOS_MESSAGING_SENDER_ID',
+        ),
+        projectId: EnvConfig.firebaseProjectId,
+        storageBucket: EnvConfig.firebaseStorageBucket,
+        iosBundleId: EnvConfig.firebaseIosBundleId,
+      );
 
-  static const FirebaseOptions web = FirebaseOptions(
-    apiKey: 'AIzaSyAHJQ9W39t7zp9OPhH4ak4lh26YBG26FEU',
-    appId: '1:318721086619:web:82fcb78b9b3fe2a4f9e23e',
-    messagingSenderId: '318721086619',
-    projectId: 'ukkmate',
-    authDomain: 'ukkmate.firebaseapp.com',
-    storageBucket: 'ukkmate.firebasestorage.app',
-    measurementId: 'G-PYTBWFFY61',
-  );
+  static FirebaseOptions get windows => FirebaseOptions(
+        apiKey: EnvConfig.get(
+          'FIREBASE_WINDOWS_API_KEY',
+          fallback: 'REPLACE_WITH_WINDOWS_API_KEY',
+        ),
+        appId: EnvConfig.get(
+          'FIREBASE_WINDOWS_APP_ID',
+          fallback: 'REPLACE_WITH_WINDOWS_APP_ID',
+        ),
+        messagingSenderId: EnvConfig.get(
+          'FIREBASE_WINDOWS_MESSAGING_SENDER_ID',
+          fallback: 'REPLACE_WITH_WINDOWS_MESSAGING_SENDER_ID',
+        ),
+        projectId: EnvConfig.firebaseProjectId,
+        authDomain: EnvConfig.firebaseWebAuthDomain,
+        storageBucket: EnvConfig.firebaseStorageBucket,
+      );
+
+  static FirebaseOptions get linux => FirebaseOptions(
+        apiKey: EnvConfig.get(
+          'FIREBASE_LINUX_API_KEY',
+          fallback: 'REPLACE_WITH_LINUX_API_KEY',
+        ),
+        appId: EnvConfig.get(
+          'FIREBASE_LINUX_APP_ID',
+          fallback: 'REPLACE_WITH_LINUX_APP_ID',
+        ),
+        messagingSenderId: EnvConfig.get(
+          'FIREBASE_LINUX_MESSAGING_SENDER_ID',
+          fallback: 'REPLACE_WITH_LINUX_MESSAGING_SENDER_ID',
+        ),
+        projectId: EnvConfig.firebaseProjectId,
+        authDomain: EnvConfig.firebaseWebAuthDomain,
+        storageBucket: EnvConfig.firebaseStorageBucket,
+      );
+
+  static FirebaseOptions get web => FirebaseOptions(
+        apiKey: EnvConfig.firebaseWebApiKey,
+        appId: EnvConfig.firebaseWebAppId,
+        messagingSenderId: EnvConfig.firebaseMessagingSenderId,
+        projectId: EnvConfig.firebaseProjectId,
+        authDomain: EnvConfig.firebaseWebAuthDomain,
+        storageBucket: EnvConfig.firebaseStorageBucket,
+        measurementId: EnvConfig.firebaseWebMeasurementId,
+      );
 }

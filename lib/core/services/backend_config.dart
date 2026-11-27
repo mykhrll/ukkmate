@@ -3,11 +3,14 @@ import 'dart:typed_data';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:ukkmate/core/config/env_config.dart';
 import 'package:ukkmate/core/constants/app_version.dart';
+import 'package:ukkmate/core/services/offline_sync_service.dart';
 
 /// Configuration and service bridge for Backend (Firebase & Supabase).
 ///
-/// Owns the Supabase client operations used by the app.
+/// Reads API keys/URLs from `.env` via [EnvConfig] and coordinates
+/// online/offline persistence with [OfflineSyncService].
 class BackendConfig {
   static final BackendConfig _instance = BackendConfig._internal();
   factory BackendConfig() => _instance;
@@ -17,10 +20,26 @@ class BackendConfig {
   static final firebase_auth.FirebaseAuth _firebaseAuth =
       firebase_auth.FirebaseAuth.instance;
   static final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: ['email']);
+  final OfflineSyncService _offlineSync = OfflineSyncService();
 
   bool get isInitialized => _initialized;
-  SupabaseClient get client => Supabase.instance.client;
-  firebase_auth.User? get currentUser => _firebaseAuth.currentUser;
+  SupabaseClient get client {
+    if (!_initialized) {
+      throw StateError(
+        'Supabase belum diinisialisasi. Periksa berkas .env (SUPABASE_URL & SUPABASE_PUBLISHABLE_KEY).',
+      );
+    }
+    return Supabase.instance.client;
+  }
+
+  firebase_auth.User? get currentUser {
+    try {
+      return _firebaseAuth.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Stream<firebase_auth.User?> get authStateChanges =>
       _firebaseAuth.authStateChanges();
 
@@ -28,16 +47,17 @@ class BackendConfig {
   final String primaryBackend = 'Firebase Auth & Supabase Database';
   final String secondaryBackend = 'Firebase Cloud Messaging & Analytics';
 
-  /// Supabase client configuration. Keep RLS enabled for exposed tables.
-  static const String supabaseUrl = 'https://hdqsxljcxlzbqqgpslgn.supabase.co';
-  static const String supabasePublishableKey =
-      'sb_publishable_QtZoSy-6HqOHeTi0hO0A0A_QhOKu2xe';
-
-  static const String firebaseProjectId = 'ukkmate';
+  String get supabaseUrl => EnvConfig.supabaseUrl;
+  String get supabasePublishableKey => EnvConfig.supabasePublishableKey;
+  String get firebaseProjectId => EnvConfig.firebaseProjectId;
   String get appVersion => AppVersion.full;
 
   Future<void> initialize() async {
     if (_initialized) return;
+    await EnvConfig.load();
+    if (!EnvConfig.hasSupabaseConfig) {
+      return;
+    }
     await Supabase.initialize(
       url: supabaseUrl,
       publishableKey: supabasePublishableKey,
@@ -54,44 +74,104 @@ class BackendConfig {
     String? nama,
   }) async {
     final user = currentUser;
-    if (user == null) return null;
+    if (user == null) {
+      return _offlineSync.getCachedProfile();
+    }
 
-    final existingProfile = await client
-        .from('users')
-        .select()
-        .eq('firebase_uid', user.uid)
-        .maybeSingle();
-    late Map<String, dynamic> profile;
-    if (existingProfile == null) {
-      profile = await client
+    try {
+      final existingProfile = await client
           .from('users')
-          .insert({
-            'firebase_uid': user.uid,
-            'email': user.email,
-            'nama': nama ?? user.displayName ?? '',
-            if (nisn != null) 'nisn': nisn,
-          })
           .select()
-          .single();
-    } else {
-      final updates = <String, dynamic>{};
-      profile = Map<String, dynamic>.from(existingProfile);
-      if (user.email != null && profile['email'] != user.email) {
-        updates['email'] = user.email;
+          .eq('firebase_uid', user.uid)
+          .maybeSingle();
+      late Map<String, dynamic> profile;
+      if (existingProfile == null) {
+        profile = await client
+            .from('users')
+            .insert({
+              'firebase_uid': user.uid,
+              'email': user.email,
+              'nama': nama ?? user.displayName ?? '',
+              if (nisn != null) 'nisn': nisn,
+            })
+            .select()
+            .single();
+      } else {
+        final updates = <String, dynamic>{};
+        profile = Map<String, dynamic>.from(existingProfile);
+        if (user.email != null && profile['email'] != user.email) {
+          updates['email'] = user.email;
+        }
+        if (nama != null && profile['nama'] != nama) updates['nama'] = nama;
+        if (updates.isNotEmpty) {
+          await client.from('users').update(updates).eq('id', profile['id']);
+          profile = {...profile, ...updates};
+        }
       }
-      if (nama != null && profile['nama'] != nama) updates['nama'] = nama;
-      if (updates.isNotEmpty) {
-        await client.from('users').update(updates).eq('id', profile['id']);
-        profile = {...profile, ...updates};
+      final avatarPath = profile['avatar_path'] as String?;
+      if (avatarPath != null) {
+        profile['avatar_url'] = await client.storage
+            .from('avatars')
+            .createSignedUrl(avatarPath, 300);
       }
+      await _offlineSync.cacheProfile(profile);
+      await _offlineSync.setLastSyncNow();
+      return profile;
+    } catch (_) {
+      final cached = await _offlineSync.getCachedProfile();
+      if (cached != null) return cached;
+      rethrow;
     }
-    final avatarPath = profile['avatar_path'] as String?;
-    if (avatarPath != null) {
-      profile['avatar_url'] = await client.storage
-          .from('avatars')
-          .createSignedUrl(avatarPath, 300);
+  }
+
+  Future<Map<String, dynamic>> updateProfile({
+    required String nama,
+    String? nisn,
+  }) async {
+    final trimmedNama = nama.trim();
+    if (trimmedNama.isEmpty) {
+      throw ArgumentError('Nama lengkap tidak boleh kosong.');
     }
-    return profile;
+    final trimmedNisn = nisn?.trim();
+    if (trimmedNisn != null &&
+        trimmedNisn.isNotEmpty &&
+        !RegExp(r'^\d{10}$').hasMatch(trimmedNisn)) {
+      throw ArgumentError('NISN harus berupa 10 digit angka.');
+    }
+
+    final current = await getCurrentProfile();
+    final updatedLocal = <String, dynamic>{
+      ...?current,
+      'nama': trimmedNama,
+      if (trimmedNisn != null && trimmedNisn.isNotEmpty) 'nisn': trimmedNisn,
+    };
+    await _offlineSync.cacheProfile(updatedLocal);
+
+    try {
+      final user = currentUser;
+      if (user != null) {
+        await user.updateDisplayName(trimmedNama);
+      }
+      final profileId = current?['id'];
+      if (_initialized && profileId != null) {
+        final payload = <String, dynamic>{
+          'nama': trimmedNama,
+          if (trimmedNisn != null && trimmedNisn.isNotEmpty) 'nisn': trimmedNisn,
+        };
+        await client.from('users').update(payload).eq('id', profileId);
+        await _offlineSync.setLastSyncNow();
+      }
+    } catch (_) {
+      await _offlineSync.enqueueOperation(
+        type: 'update_profile',
+        title: 'Pembaruan Profil Siswa',
+        payload: {
+          'nama': trimmedNama,
+          if (trimmedNisn != null && trimmedNisn.isNotEmpty) 'nisn': trimmedNisn,
+        },
+      );
+    }
+    return updatedLocal;
   }
 
   Future<String> signInWithEmail({
@@ -160,6 +240,7 @@ class BackendConfig {
   Future<void> signOut() async {
     await _firebaseAuth.signOut();
     await _googleSignIn.signOut();
+    await _offlineSync.clearAll();
   }
 
   Future<String> startExamSession() async {
@@ -194,6 +275,102 @@ class BackendConfig {
         .eq('user_id', profile['id']);
   }
 
+  Future<Map<String, dynamic>> submitExamResult({
+    String? sessionId,
+    required String packageTitle,
+    required String category,
+    required int correctAnswers,
+    required int incorrectAnswers,
+    required int totalQuestions,
+  }) async {
+    final safeTotal = totalQuestions <= 0 ? 1 : totalQuestions;
+    final computedScore = ((correctAnswers / safeTotal) * 100).round();
+    final localRecord = <String, dynamic>{
+      'id': 'local_${DateTime.now().microsecondsSinceEpoch}',
+      if (sessionId != null) 'session_id': sessionId,
+      'package_title': packageTitle,
+      'category': category,
+      'correct_answers': correctAnswers,
+      'incorrect_answers': incorrectAnswers,
+      'total_questions': safeTotal,
+      'score': computedScore,
+      'passed': computedScore >= 75,
+      'created_at': DateTime.now().toUtc().toIso8601String(),
+      'synced': false,
+    };
+
+    try {
+      if (_initialized && currentUser != null) {
+        final rpcResult = await client.rpc(
+          'submit_exam_result',
+          params: {
+            'p_session_id': sessionId,
+            'p_package_title': packageTitle,
+            'p_category': category,
+            'p_correct_answers': correctAnswers,
+            'p_incorrect_answers': incorrectAnswers,
+            'p_total_questions': safeTotal,
+          },
+        );
+        if (rpcResult is Map) {
+          final remoteRecord = {
+            ...Map<String, dynamic>.from(rpcResult),
+            'synced': true,
+          };
+          await _offlineSync.prependExamResult(remoteRecord);
+          await _offlineSync.setLastSyncNow();
+          return remoteRecord;
+        }
+      }
+    } catch (_) {
+      // Fall through to local persistence + queue
+    }
+
+    await _offlineSync.prependExamResult(localRecord);
+    await _offlineSync.enqueueOperation(
+      type: 'submit_exam_result',
+      title: 'Hasil $packageTitle (Skor $computedScore)',
+      payload: {
+        'session_id': sessionId,
+        'package_title': packageTitle,
+        'category': category,
+        'correct_answers': correctAnswers,
+        'incorrect_answers': incorrectAnswers,
+        'total_questions': safeTotal,
+      },
+    );
+    return localRecord;
+  }
+
+  Future<List<Map<String, dynamic>>> fetchExamResults() async {
+    final cached = await _offlineSync.getCachedExamResults();
+    if (!_initialized || currentUser == null) {
+      return cached;
+    }
+
+    try {
+      final profile = await getCurrentProfile();
+      if (profile == null || profile['id'] == null) return cached;
+      final rows = await client
+          .from('exam_results')
+          .select()
+          .eq('user_id', profile['id'])
+          .order('created_at', ascending: false);
+      final remote = List<Map<String, dynamic>>.from(rows)
+          .map((item) => {...item, 'synced': true})
+          .toList();
+      final unsyncedLocal = cached
+          .where((item) => item['synced'] == false)
+          .toList();
+      final merged = [...unsyncedLocal, ...remote];
+      await _offlineSync.cacheExamResults(merged);
+      await _offlineSync.setLastSyncNow();
+      return merged;
+    } catch (_) {
+      return cached;
+    }
+  }
+
   Future<void> updatePassword(String password) async {
     if (password.length < 8) {
       throw ArgumentError('Kata sandi minimal 8 karakter.');
@@ -204,42 +381,71 @@ class BackendConfig {
   }
 
   Future<List<Map<String, dynamic>>> fetchMaterials() async {
-    final rows = await client
-        .from('materials')
-        .select()
-        .order('created_at', ascending: false);
-    return List<Map<String, dynamic>>.from(rows);
+    try {
+      final rows = await client
+          .from('materials')
+          .select()
+          .order('created_at', ascending: false);
+      final list = List<Map<String, dynamic>>.from(rows);
+      await _offlineSync.cacheMaterials(list);
+      await _offlineSync.setLastSyncNow();
+      return list;
+    } catch (_) {
+      final cached = await _offlineSync.getCachedMaterials();
+      if (cached.isNotEmpty) return cached;
+      rethrow;
+    }
   }
 
   Future<List<Map<String, dynamic>>> fetchTasks() async {
-    final profile = await getCurrentProfile();
-    if (profile == null) throw StateError('Silakan masuk untuk melihat tugas.');
-
-    final rows = await client
-        .from('tasks')
-        .select()
-        .eq('user_id', profile['id'])
-        .order('due_date');
-    return List<Map<String, dynamic>>.from(rows);
+    try {
+      final profile = await getCurrentProfile();
+      if (profile == null) {
+        throw StateError('Silakan masuk untuk melihat tugas.');
+      }
+      final rows = await client
+          .from('tasks')
+          .select()
+          .eq('user_id', profile['id'])
+          .order('due_date');
+      final list = List<Map<String, dynamic>>.from(rows);
+      await _offlineSync.cacheTasks(list);
+      await _offlineSync.setLastSyncNow();
+      return list;
+    } catch (_) {
+      final cached = await _offlineSync.getCachedTasks();
+      if (cached.isNotEmpty) return cached;
+      rethrow;
+    }
   }
 
   Future<void> updateTaskStatus({
     required String taskId,
     required String status,
   }) async {
-    final profile = await getCurrentProfile();
-    if (profile == null) {
-      throw StateError('Silakan masuk untuk memperbarui tugas.');
-    }
     if (!{'pending', 'in_progress', 'completed'}.contains(status)) {
       throw ArgumentError.value(status, 'status', 'Status tugas tidak valid.');
     }
+    await _offlineSync.updateCachedTaskStatus(taskId, status);
 
-    await client
-        .from('tasks')
-        .update({'status': status})
-        .eq('id', taskId)
-        .eq('user_id', profile['id']);
+    try {
+      final profile = await getCurrentProfile();
+      if (profile == null) {
+        throw StateError('Silakan masuk untuk memperbarui tugas.');
+      }
+      await client
+          .from('tasks')
+          .update({'status': status})
+          .eq('id', taskId)
+          .eq('user_id', profile['id']);
+      await _offlineSync.setLastSyncNow();
+    } catch (_) {
+      await _offlineSync.enqueueOperation(
+        type: 'update_task_status',
+        title: 'Pembaruan Status Tugas ($status)',
+        payload: {'task_id': taskId, 'status': status},
+      );
+    }
   }
 
   Future<String> uploadAvatar({
@@ -273,6 +479,7 @@ class BackendConfig {
         .from('users')
         .update({'avatar_path': path})
         .eq('id', profile['id']);
+    await _offlineSync.setLastSyncNow();
     return path;
   }
 
@@ -298,10 +505,91 @@ class BackendConfig {
         );
     await client
         .from('tasks')
-        .update({'submission_path': path})
+        .update({'submission_path': path, 'status': 'completed'})
         .eq('id', taskId)
         .eq('user_id', profile['id']);
+    await _offlineSync.updateCachedTaskStatus(taskId, 'completed');
+    await _offlineSync.setLastSyncNow();
     return path;
+  }
+
+  Future<SyncExecutionResult> syncPendingOperations() async {
+    final queue = await _offlineSync.getPendingQueue();
+    if (!_initialized || currentUser == null) {
+      return SyncExecutionResult(
+        syncedCount: 0,
+        remainingCount: queue.length,
+        message: 'Masuk terlebih dahulu untuk menyinkronkan data ke server.',
+      );
+    }
+
+    final profile = await getCurrentProfile();
+    if (profile == null || profile['id'] == null) {
+      return SyncExecutionResult(
+        syncedCount: 0,
+        remainingCount: queue.length,
+        message: 'Profil akun tidak ditemukan di server.',
+      );
+    }
+
+    final remaining = <Map<String, dynamic>>[];
+    int syncedCount = 0;
+
+    for (final item in queue) {
+      final type = item['type'] as String? ?? '';
+      final payload = item['payload'] is Map
+          ? Map<String, dynamic>.from(item['payload'] as Map)
+          : <String, dynamic>{};
+      try {
+        if (type == 'update_task_status') {
+          await client
+              .from('tasks')
+              .update({'status': payload['status']})
+              .eq('id', payload['task_id'])
+              .eq('user_id', profile['id']);
+          syncedCount++;
+        } else if (type == 'update_profile') {
+          await client
+              .from('users')
+              .update(payload)
+              .eq('id', profile['id']);
+          syncedCount++;
+        } else if (type == 'submit_exam_result') {
+          await client.rpc(
+            'submit_exam_result',
+            params: {
+              'p_session_id': payload['session_id'],
+              'p_package_title': payload['package_title'],
+              'p_category': payload['category'],
+              'p_correct_answers': payload['correct_answers'],
+              'p_incorrect_answers': payload['incorrect_answers'],
+              'p_total_questions': payload['total_questions'],
+            },
+          );
+          await _offlineSync.removeUnsyncedExamResults();
+          syncedCount++;
+        } else {
+          remaining.add(item);
+        }
+      } catch (_) {
+        remaining.add(item);
+      }
+    }
+
+    await _offlineSync.replacePendingQueue(remaining);
+    if (syncedCount > 0 || remaining.isEmpty) {
+      await _offlineSync.setLastSyncNow();
+    }
+
+    return SyncExecutionResult(
+      syncedCount: syncedCount,
+      remainingCount: remaining.length,
+      message: remaining.isEmpty
+          ? (syncedCount == 0
+                ? 'Semua data sudah tersinkronisasi.'
+                : '$syncedCount antrean berhasil disinkronkan.')
+          : '$syncedCount berhasil, ${remaining.length} antrean masih tertunda.',
+    );
   }
 
   Future<String> createStorageDownloadUrl({
@@ -317,6 +605,18 @@ class BackendConfig {
   String get connectionStatusText {
     return _initialized
         ? 'Firebase Auth + Supabase • ${AppVersion.name}'
-        : 'Supabase belum diinisialisasi';
+        : 'Mode Offline / Supabase belum terhubung';
   }
+}
+
+class SyncExecutionResult {
+  final int syncedCount;
+  final int remainingCount;
+  final String message;
+
+  const SyncExecutionResult({
+    required this.syncedCount,
+    required this.remainingCount,
+    required this.message,
+  });
 }
