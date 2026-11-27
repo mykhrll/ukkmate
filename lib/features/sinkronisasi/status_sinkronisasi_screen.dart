@@ -139,9 +139,7 @@ class _StatusSinkronisasiScreenState extends State<StatusSinkronisasiScreen> {
                             )
                           : const Icon(Icons.sync, size: 18),
                       label: Text(
-                        _isSyncing
-                            ? 'Menyinkronkan...'
-                            : 'Sinkronkan Sekarang',
+                        _isSyncing ? 'Menyinkronkan...' : 'Sinkronkan Sekarang',
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
@@ -193,7 +191,9 @@ class _StatusSinkronisasiScreenState extends State<StatusSinkronisasiScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primaryBlue.withValues(alpha: 0.15)),
+        border: Border.all(
+          color: AppColors.primaryBlue.withValues(alpha: 0.15),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

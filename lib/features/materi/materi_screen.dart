@@ -92,10 +92,10 @@ class _MateriScreenState extends State<MateriScreen> {
                   final materials = snapshot.data ?? const [];
                   final query = _searchQuery.trim().toLowerCase();
                   final filteredMaterials = materials.where((material) {
-                    final title =
-                        (material['title'] as String? ?? '').toLowerCase();
-                    final content =
-                        (material['content'] as String? ?? '').toLowerCase();
+                    final title = (material['title'] as String? ?? '')
+                        .toLowerCase();
+                    final content = (material['content'] as String? ?? '')
+                        .toLowerCase();
                     final category =
                         (material['category'] as String? ?? 'Umum');
                     final matchesCategory =
@@ -279,7 +279,10 @@ class _MateriScreenState extends State<MateriScreen> {
         decoration: InputDecoration(
           icon: const Icon(Icons.search, color: AppColors.textSecondary),
           hintText: 'Cari judul materi, topik...',
-          hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
+          hintStyle: const TextStyle(
+            color: AppColors.textSecondary,
+            fontSize: 14,
+          ),
           border: InputBorder.none,
           suffixIcon: _searchQuery.isNotEmpty
               ? IconButton(

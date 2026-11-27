@@ -39,8 +39,7 @@ class ExamSessionScreen extends StatefulWidget {
 class _ExamSessionScreenState extends State<ExamSessionScreen> {
   static const List<_ExamQuestion> _questions = [
     _ExamQuestion(
-      question:
-          'Dalam rekayasa perangkat lunak, apa kepanjangan dan fungsi utama pola arsitektur MVC?',
+      question: 'Dalam rekayasa perangkat lunak, apa kepanjangan dan fungsi utama pola arsitektur MVC?',
       options: [
         'Model, View, Controller — memisahkan data, tampilan, dan alur logika',
         'Module, View, Component — menggabungkan database langsung ke UI',
@@ -48,12 +47,10 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
         'Module, Variable, Controller — mengatur routing jaringan lokal',
       ],
       correctIndex: 0,
-      explanation:
-          'MVC memisahkan Model (data & aturan bisnis), View (antarmuka), dan Controller (penghubung input dengan model).',
+      explanation: 'MVC memisahkan Model (data & aturan bisnis), View (antarmuka), dan Controller (penghubung input dengan model).',
     ),
     _ExamQuestion(
-      question:
-          'Normalisasi basis data ke bentuk 3NF (Third Normal Form) bertujuan utama untuk?',
+      question: 'Normalisasi basis data ke bentuk 3NF (Third Normal Form) bertujuan utama untuk?',
       options: [
         'Memperbanyak duplikasi kolom agar query lebih cepat',
         'Menghilangkan dependensi transitif antar kolom non-key',
@@ -61,28 +58,22 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
         'Mengubah tabel relasional menjadi file teks statis',
       ],
       correctIndex: 1,
-      explanation:
-          '3NF memastikan setiap atribut non-key bergantung penuh hanya pada primary key, tanpa ketergantungan transitif.',
+      explanation: '3NF memastikan setiap atribut non-key bergantung penuh hanya pada primary key, tanpa ketergantungan transitif.',
     ),
     _ExamQuestion(
-      question:
-          'Perintah SQL manakah yang digunakan untuk menggabungkan baris dari dua tabel hanya jika terdapat kecocokan kunci di kedua tabel?',
+      question: 'Perintah SQL manakah yang digunakan untuk menggabungkan baris dari dua tabel hanya jika terdapat kecocokan kunci di kedua tabel?',
       options: ['LEFT JOIN', 'CROSS JOIN', 'INNER JOIN', 'UNION ALL'],
       correctIndex: 2,
-      explanation:
-          'INNER JOIN hanya mengembalikan baris yang memiliki pasangan nilai cocok pada kedua tabel.',
+      explanation: 'INNER JOIN hanya mengembalikan baris yang memiliki pasangan nilai cocok pada kedua tabel.',
     ),
     _ExamQuestion(
-      question:
-          'Dalam protokol HTTP RESTful API, method yang paling tepat digunakan untuk memperbarui sebagian field pada resource tertentu adalah?',
+      question: 'Dalam protokol HTTP RESTful API, method yang paling tepat digunakan untuk memperbarui sebagian field pada resource tertentu adalah?',
       options: ['GET', 'DELETE', 'PATCH', 'HEAD'],
       correctIndex: 2,
-      explanation:
-          'PATCH digunakan untuk pembaruan parsial resource, sedangkan PUT umumnya mengganti keseluruhan resource.',
+      explanation: 'PATCH digunakan untuk pembaruan parsial resource, sedangkan PUT umumnya mengganti keseluruhan resource.',
     ),
     _ExamQuestion(
-      question:
-          'Kode status HTTP 401 (Unauthorized) menandakan bahwa request ke server gagal karena?',
+      question: 'Kode status HTTP 401 (Unauthorized) menandakan bahwa request ke server gagal karena?',
       options: [
         'Server mengalami crash internal',
         'Autentikasi/token kredensial tidak valid atau belum disertakan',
@@ -90,12 +81,10 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
         'Ukuran file upload melebihi batas server',
       ],
       correctIndex: 1,
-      explanation:
-          'Status 401 menunjukkan klien belum terautentikasi atau token akses yang dikirim tidak sah.',
+      explanation: 'Status 401 menunjukkan klien belum terautentikasi atau token akses yang dikirim tidak sah.',
     ),
     _ExamQuestion(
-      question:
-          'Mengapa kunci rahasia seperti Supabase service_role key tidak boleh disimpan di kode aplikasi Flutter?',
+      question: 'Mengapa kunci rahasia seperti Supabase service_role key tidak boleh disimpan di kode aplikasi Flutter?',
       options: [
         'Karena Flutter tidak mendukung tipe data String panjang',
         'Karena aplikasi client dapat didekompilasi sehingga service_role dapat membypass seluruh RLS',
@@ -103,12 +92,10 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
         'Karena key tersebut memperbesar ukuran file APK lebih dari 100 MB',
       ],
       correctIndex: 1,
-      explanation:
-          'APK dapat dibongkar (reverse engineered); service_role membypass Row Level Security sehingga hanya boleh berada di server/Edge Function.',
+      explanation: 'APK dapat dibongkar (reverse engineered); service_role membypass Row Level Security sehingga hanya boleh berada di server/Edge Function.',
     ),
     _ExamQuestion(
-      question:
-          'Pada desain jaringan TKJ, subnet mask /26 dalam notasi desimal bertitik (IPv4) adalah?',
+      question: 'Pada desain jaringan TKJ, subnet mask /26 dalam notasi desimal bertitik (IPv4) adalah?',
       options: [
         '255.255.255.128',
         '255.255.255.192',
@@ -116,12 +103,10 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
         '255.255.255.240',
       ],
       correctIndex: 1,
-      explanation:
-          'Prefix /26 berarti 26 bit bernilai 1, sehingga oktet terakhir bernilai 128 + 64 = 192 (255.255.255.192).',
+      explanation: 'Prefix /26 berarti 26 bit bernilai 1, sehingga oktet terakhir bernilai 128 + 64 = 192 (255.255.255.192).',
     ),
     _ExamQuestion(
-      question:
-          'Jenis pengujian perangkat lunak yang fokus memverifikasi input dan output aplikasi tanpa melihat struktur kode sumber disebut?',
+      question: 'Jenis pengujian perangkat lunak yang fokus memverifikasi input dan output aplikasi tanpa melihat struktur kode sumber disebut?',
       options: [
         'White-box Testing',
         'Unit Profiling',
@@ -129,12 +114,10 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
         'Static Code Linting',
       ],
       correctIndex: 2,
-      explanation:
-          'Black-box Testing menguji fungsionalitas sistem berdasarkan spesifikasi kebutuhan pengguna tanpa inspeksi implementasi internal.',
+      explanation: 'Black-box Testing menguji fungsionalitas sistem berdasarkan spesifikasi kebutuhan pengguna tanpa inspeksi implementasi internal.',
     ),
     _ExamQuestion(
-      question:
-          'Dalam arsitektur Offline-First, fungsi utama dari antrean sinkronisasi lokal (sync queue) adalah?',
+      question: 'Dalam arsitektur Offline-First, fungsi utama dari antrean sinkronisasi lokal (sync queue) adalah?',
       options: [
         'Menghapus data ujian siswa saat Wi-Fi terputus',
         'Menyimpan transaksi offline sementara dan mengirimkannya otomatis saat perangkat kembali terhubung internet',
@@ -142,12 +125,10 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
         'Menggantikan peran autentikasi pengguna',
       ],
       correctIndex: 1,
-      explanation:
-          'Sync queue menjaga agar data jawaban atau tugas yang dikerjakan saat offline tidak hilang dan tersinkron saat online.',
+      explanation: 'Sync queue menjaga agar data jawaban atau tugas yang dikerjakan saat offline tidak hilang dan tersinkron saat online.',
     ),
     _ExamQuestion(
-      question:
-          'Fungsi fitur Row Level Security (RLS) pada database PostgreSQL/Supabase adalah?',
+      question: 'Fungsi fitur Row Level Security (RLS) pada database PostgreSQL/Supabase adalah?',
       options: [
         'Mempercepat animasi UI Flutter',
         'Membatasi baris data mana yang boleh dibaca/diubah oleh pengguna berdasarkan identitas/token JWT',
@@ -155,8 +136,7 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
         'Menjalankan kompilasi Gradle secara paralel',
       ],
       correctIndex: 1,
-      explanation:
-          'RLS menegakkan kontrol akses per baris di level database berdasarkan klaim JWT pengguna.',
+      explanation: 'RLS menegakkan kontrol akses per baris di level database berdasarkan klaim JWT pengguna.',
     ),
   ];
 
@@ -286,9 +266,10 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
 
   String _formatRemainingTime() {
     final hours = (_remainingSeconds ~/ 3600).toString().padLeft(2, '0');
-    final minutes = ((_remainingSeconds % 3600) ~/ 60)
-        .toString()
-        .padLeft(2, '0');
+    final minutes = ((_remainingSeconds % 3600) ~/ 60).toString().padLeft(
+      2,
+      '0',
+    );
     final seconds = (_remainingSeconds % 60).toString().padLeft(2, '0');
     return '$hours:$minutes:$seconds';
   }
@@ -336,7 +317,9 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
         children: [
           Text(
             widget.packageTitle,
-            style: AppTextStyles.bodyText1.copyWith(fontWeight: FontWeight.bold),
+            style: AppTextStyles.bodyText1.copyWith(
+              fontWeight: FontWeight.bold,
+            ),
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 2),

@@ -78,7 +78,9 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _buildHeader() {
     final nama = (_profile?['nama'] as String?)?.trim();
-    final displayName = (nama != null && nama.isNotEmpty) ? nama : 'Peserta UKK';
+    final displayName = (nama != null && nama.isNotEmpty)
+        ? nama
+        : 'Peserta UKK';
     final role = (_profile?['role'] as String?) ?? 'siswa';
     final roleLabel = role == 'guru'
         ? 'Guru Pendamping'

@@ -41,7 +41,10 @@ class _ProfilSiswaScreenState extends State<ProfilSiswaScreen> {
         _nisnController.text = (profile?['nisn'] as String?) ?? '';
       });
       if (showFeedback) {
-        _showMessage('Data profil & NISN berhasil disinkronkan.', isError: false);
+        _showMessage(
+          'Data profil & NISN berhasil disinkronkan.',
+          isError: false,
+        );
       }
     } catch (error) {
       if (showFeedback && mounted) {

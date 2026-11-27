@@ -106,7 +106,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 return;
               }
               if (pwd != confirmController.text) {
-                _showMessage('Konfirmasi kata sandi tidak cocok.', isError: true);
+                _showMessage(
+                  'Konfirmasi kata sandi tidak cocok.',
+                  isError: true,
+                );
                 return;
               }
               try {
@@ -114,7 +117,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 if (ctx.mounted) Navigator.pop(ctx);
                 _showMessage('Kata sandi berhasil diperbarui.', isError: false);
               } catch (error) {
-                _showMessage('Gagal memperbarui kata sandi: $error', isError: true);
+                _showMessage(
+                  'Gagal memperbarui kata sandi: $error',
+                  isError: true,
+                );
               }
             },
             child: const Text('Simpan'),

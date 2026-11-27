@@ -42,8 +42,10 @@ class ExamResultScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final safeTotal = totalQuestions <= 0 ? 1 : totalQuestions;
-    final unanswered =
-        (safeTotal - correctAnswers - incorrectAnswers).clamp(0, safeTotal);
+    final unanswered = (safeTotal - correctAnswers - incorrectAnswers).clamp(
+      0,
+      safeTotal,
+    );
 
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
@@ -85,10 +87,14 @@ class ExamResultScreen extends StatelessWidget {
       child: Column(
         children: [
           Text(
-            passed ? 'Selamat! Anda Lulus (Kompeten)' : 'Belum Lulus (Perlu Latihan)',
+            passed
+                ? 'Selamat! Anda Lulus (Kompeten)'
+                : 'Belum Lulus (Perlu Latihan)',
             textAlign: TextAlign.center,
             style: AppTextStyles.headline3.copyWith(
-              color: passed ? AppColors.successGreenText : AppColors.warningOrange,
+              color: passed
+                  ? AppColors.successGreenText
+                  : AppColors.warningOrange,
             ),
           ),
           const SizedBox(height: 8),
@@ -125,7 +131,9 @@ class ExamResultScreen extends StatelessWidget {
               ),
             ),
             circularStrokeCap: CircularStrokeCap.round,
-            progressColor: passed ? AppColors.primaryBlue : AppColors.warningOrange,
+            progressColor: passed
+                ? AppColors.primaryBlue
+                : AppColors.warningOrange,
             backgroundColor: AppColors.borderLight,
           ),
         ],
@@ -196,9 +204,7 @@ class ExamResultScreen extends StatelessWidget {
             onPressed: () {
               Navigator.pushAndRemoveUntil(
                 context,
-                MaterialPageRoute(
-                  builder: (context) => const MainNavigation(),
-                ),
+                MaterialPageRoute(builder: (context) => const MainNavigation()),
                 (route) => false,
               );
             },

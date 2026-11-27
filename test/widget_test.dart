@@ -72,24 +72,27 @@ void main() {
     },
   );
 
-  test('OfflineSyncService menyimpan cache dan antrean sinkronisasi persisten', () async {
-    SharedPreferences.setMockInitialValues({});
-    final sync = OfflineSyncService();
+  test(
+    'OfflineSyncService menyimpan cache dan antrean sinkronisasi persisten',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final sync = OfflineSyncService();
 
-    await sync.cacheMaterials([
-      {'id': 'm1', 'title': 'Materi SQL', 'category': 'RPL'},
-    ]);
-    await sync.enqueueOperation(
-      type: 'update_task_status',
-      title: 'Status Tugas #1',
-      payload: {'task_id': 't1', 'status': 'completed'},
-    );
+      await sync.cacheMaterials([
+        {'id': 'm1', 'title': 'Materi SQL', 'category': 'RPL'},
+      ]);
+      await sync.enqueueOperation(
+        type: 'update_task_status',
+        title: 'Status Tugas #1',
+        payload: {'task_id': 't1', 'status': 'completed'},
+      );
 
-    final stats = await sync.getStats();
-    expect(stats.cachedMaterialsCount, 1);
-    expect(stats.pendingQueueCount, 1);
-    expect(EnvConfig.get('MISSING_KEY', fallback: 'ok'), 'ok');
-  });
+      final stats = await sync.getStats();
+      expect(stats.cachedMaterialsCount, 1);
+      expect(stats.pendingQueueCount, 1);
+      expect(EnvConfig.get('MISSING_KEY', fallback: 'ok'), 'ok');
+    },
+  );
 
   testWidgets(
     'StatusSinkronisasiScreen membaca antrean nyata dan ExamSessionScreen menghitung skor',

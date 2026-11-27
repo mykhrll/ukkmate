@@ -112,7 +112,10 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
           children: [
             if (canPop) ...[
               IconButton(
-                icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+                icon: const Icon(
+                  Icons.arrow_back,
+                  color: AppColors.textPrimary,
+                ),
                 onPressed: () => Navigator.pop(context),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
@@ -591,7 +594,9 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
                 text: TextSpan(
                   text: '$score',
                   style: AppTextStyles.headline3.copyWith(
-                    color: passed ? AppColors.primaryBlue : AppColors.warningOrange,
+                    color: passed
+                        ? AppColors.primaryBlue
+                        : AppColors.warningOrange,
                     fontSize: 20,
                   ),
                   children: [
