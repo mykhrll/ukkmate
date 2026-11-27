@@ -1,7 +1,8 @@
 import 'dart:async';
-import 'package:flutter/foundation.dart';
+
 import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
+import 'package:ukkmate/core/theme/app_colors.dart';
+import 'package:ukkmate/core/theme/app_text_styles.dart';
 import 'package:ukkmate/features/auth/login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -11,82 +12,61 @@ class SplashScreen extends StatefulWidget {
   State<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen> {
-  VideoPlayerController? _controller;
-  bool _isVideoInitialized = false;
-  Timer? _fallbackTimer;
+class _SplashScreenState extends State<SplashScreen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _logoFade;
+  late final Animation<double> _logoScale;
+  late final Animation<double> _textFade;
+  late final Animation<Offset> _textSlide;
+  late final Animation<double> _progressAnimation;
+  Timer? _navigationTimer;
   bool _hasNavigated = false;
 
   @override
   void initState() {
     super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2000),
+    );
 
-    // Timer fallback cadangan (3.5s) agar aplikasi selalu berpindah meskipun video mengalami kendala platform
-    _fallbackTimer = Timer(const Duration(milliseconds: 3500), () {
-      _navigateNext();
-    });
+    _logoFade = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.0, 0.45, curve: Curves.easeOut),
+    );
+    _logoScale = Tween<double>(begin: 0.78, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.0, 0.5, curve: Curves.easeOutBack),
+      ),
+    );
+    _textFade = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.3, 0.7, curve: Curves.easeOut),
+    );
+    _textSlide = Tween<Offset>(
+      begin: const Offset(0, 0.25),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(
+        parent: _controller,
+        curve: const Interval(0.3, 0.75, curve: Curves.easeOutCubic),
+      ),
+    );
+    _progressAnimation = CurvedAnimation(
+      parent: _controller,
+      curve: const Interval(0.2, 1.0, curve: Curves.easeInOutCubic),
+    );
 
-    _initializeVideo();
+    _controller.forward();
+    _navigationTimer = Timer(const Duration(milliseconds: 2300), _navigateNext);
   }
 
-  Future<void> _initializeVideo() async {
-    try {
-      _controller = VideoPlayerController.asset('assets/splash-screen.mp4');
-      // Berikan batas waktu inisialisasi agar di web tidak pernah hang jika decoder lokal lambat
-      await _controller!.initialize().timeout(const Duration(seconds: 2));
-      await _controller!.setLooping(false);
-
-      if (kIsWeb) {
-        // Autoplay policy browser mewajibkan volume 0 agar video diizinkan diputar otomatis tanpa interaksi pengguna
-        await _controller!.setVolume(0.0);
-      } else {
-        await _controller!.setVolume(1.0);
-      }
-
-      // Dengarkan progres pemutaran video hingga selesai secara alami
-      _controller!.addListener(_handleVideoProgress);
-
-      await _controller!.play();
-
-      if (mounted) {
-        setState(() {
-          _isVideoInitialized = true;
-        });
-
-        // Sesuaikan timer fallback dengan durasi video aktual + 300ms toleransi
-        _fallbackTimer?.cancel();
-        final actualDuration = _controller!.value.duration;
-        _fallbackTimer = Timer(actualDuration + const Duration(milliseconds: 300), () {
-          _navigateNext();
-        });
-      }
-    } catch (e) {
-      debugPrint('[SplashScreen] Video failed to load (falling back gracefully): $e');
-    }
-  }
-
-  void _handleVideoProgress() {
-    if (_controller == null || !_controller!.value.isInitialized) return;
-
-    // Saat pemutaran video selesai (durasi 3 detik habis), langsung beralih ke layar berikutnya
-    final position = _controller!.value.position;
-    final duration = _controller!.value.duration;
-    if (position >= duration && duration > Duration.zero) {
-      _navigateNext();
-    }
-  }
-
-  Future<void> _navigateNext() async {
+  void _navigateNext() {
     if (_hasNavigated || !mounted) return;
     _hasNavigated = true;
-
-    _fallbackTimer?.cancel();
-    try {
-      _controller?.removeListener(_handleVideoProgress);
-      _controller?.pause();
-    } catch (_) {}
-
-    if (!mounted) return;
+    _navigationTimer?.cancel();
 
     Navigator.pushReplacement(
       context,
@@ -95,54 +75,127 @@ class _SplashScreenState extends State<SplashScreen> {
         transitionsBuilder: (_, animation, __, child) {
           return FadeTransition(opacity: animation, child: child);
         },
-        transitionDuration: const Duration(milliseconds: 400),
+        transitionDuration: const Duration(milliseconds: 450),
       ),
     );
   }
 
   @override
   void dispose() {
-    _fallbackTimer?.cancel();
-    try {
-      _controller?.removeListener(_handleVideoProgress);
-      _controller?.dispose();
-    } catch (_) {}
+    _navigationTimer?.cancel();
+    _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0F1523),
-      body: Center(
-        child: _isVideoInitialized && _controller != null
-            ? AspectRatio(
-                aspectRatio: _controller!.value.aspectRatio,
-                child: VideoPlayer(_controller!),
-              )
-            : _buildFallbackOrWebView(),
-      ),
-    );
-  }
-
-  Widget _buildFallbackOrWebView() {
-    return Center(
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
-        child: Image.asset(
-          'assets/logo.jpeg',
-          width: 100,
-          height: 100,
-          fit: BoxFit.cover,
-          errorBuilder: (_, __, ___) => const Icon(
-            Icons.school_rounded,
-            size: 80,
-            color: Colors.white,
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              Color(0xFF0F1523),
+              AppColors.backgroundDark,
+              Color(0xFF132247),
+            ],
+          ),
+        ),
+        child: SafeArea(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const Spacer(flex: 3),
+              FadeTransition(
+                opacity: _logoFade,
+                child: ScaleTransition(
+                  scale: _logoScale,
+                  child: Container(
+                    padding: const EdgeInsets.all(14),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(28),
+                      color: Colors.white.withValues(alpha: 0.06),
+                      boxShadow: [
+                        BoxShadow(
+                          color: AppColors.primaryBlue.withValues(alpha: 0.35),
+                          blurRadius: 36,
+                          spreadRadius: 4,
+                        ),
+                      ],
+                    ),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(20),
+                      child: Image.asset(
+                        'assets/logo.jpeg',
+                        width: 96,
+                        height: 96,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const Icon(
+                          Icons.school_rounded,
+                          size: 80,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 24),
+              SlideTransition(
+                position: _textSlide,
+                child: FadeTransition(
+                  opacity: _textFade,
+                  child: Column(
+                    children: [
+                      Text(
+                        'UKKMate',
+                        style: AppTextStyles.headline1.copyWith(
+                          color: Colors.white,
+                          fontSize: 30,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        'Simulasi & Bank Soal Uji Kompetensi Keahlian',
+                        style: AppTextStyles.caption.copyWith(
+                          color: Colors.white.withValues(alpha: 0.72),
+                          fontSize: 12,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              const Spacer(flex: 2),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 72),
+                child: AnimatedBuilder(
+                  animation: _progressAnimation,
+                  builder: (context, _) {
+                    return ClipRRect(
+                      borderRadius: BorderRadius.circular(99),
+                      child: LinearProgressIndicator(
+                        value: _progressAnimation.value,
+                        minHeight: 4,
+                        backgroundColor: Colors.white.withValues(alpha: 0.12),
+                        valueColor: const AlwaysStoppedAnimation<Color>(
+                          AppColors.primaryBlue,
+                        ),
+                      ),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(height: 40),
+            ],
           ),
         ),
       ),
     );
   }
 }
-
-
