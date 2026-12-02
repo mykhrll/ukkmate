@@ -8,7 +8,7 @@
 > **Nama:** Muhamad Khoirul Ramadhan  
 > **NPM:** 2413025012  
 > **Program Studi:** Pendidikan Teknologi Informasi  
-> **Versi Aplikasi:** v0.2.14+26
+> **Versi Aplikasi:** v0.2.15+27
 > **Tautan Repositori:** https://github.com/mykhrll/ukkmate  
 
 ---
@@ -56,7 +56,7 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
 
 ---
 
-## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.14)
+## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.15)
 
 1. **Splash Screen Animasi Kode Murni (v0.2.14 — Diperbarui di Minggu ke-8):**
    - Mengganti pemutar video MP4 (`video_player`) dengan animasi Flutter murni berbasis `AnimationController` dan `CurvedAnimation` (`ScaleTransition`, `FadeTransition`, `SlideTransition`, dan *progress bar* halus berdurasi ~2.3 detik).
@@ -162,6 +162,12 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
     - Mengimplementasikan `OfflineSyncService` berbasis `SharedPreferences` untuk cache persisten (profil, materi, tugas, hasil ujian) dan antrean sinkronisasi nyata pada `StatusSinkronisasiScreen`.
     - Menghubungkan `HomeScreen`, `ProfilSiswaScreen` (edit nama/NISN + ubah sandi), `ExamSessionScreen`, `ExamResultScreen` (pembahasan soal), `RiwayatScreen`, serta filter interaktif pada `TugasScreen` dan `MateriScreen` ke data nyata.
 
+21. **Katalog Bank Soal `exam_packages` & `questions`, Statistik Dinamis, & Latihan Interaktif (v0.2.15+27 — Minggu ke-9 Prioritas 1):**
+    - Menambahkan migration `202612020001_week9_exam_packages_and_questions.sql` untuk tabel `exam_packages` dan `questions` beserta policy RLS dan data awal UKK RPL & TKJ.
+    - Menambahkan cache offline paket soal dan butir soal pada `OfflineSyncService` & `BackendConfig` (`fetchExamPackages`, `fetchPackageQuestions`, `downloadPackageForOffline`) bersama modul bersama `UkkQuestionBank`.
+    - Menghubungkan `StatsCard` dan `CompetencyCard` di `HomeScreen` ke hasil ujian aktual siswa (`fetchExamResults`).
+    - Mengaktifkan pencarian, filter jurusan/status offline, pengunduhan paket offline pada `LatihanScreen` & `LatihanMandiriScreen`, serta navigasi soal penuh dengan pembahasan pada `LatihanSoalScreen`.
+
 ---
 
 ## 📂 Struktur Arsitektur Direktori
@@ -241,7 +247,7 @@ flutter pub get
 
 ### Konfigurasi Supabase Flutter
 - Simpan Project URL dan publishable key di `BackendConfig`; publishable key memang ditujukan untuk aplikasi client.
-- Jalankan migration `202611120001_profile_signup_metadata.sql`, `202611120002_firebase_auth_bridge.sql`, lalu `202611270001_week8_exam_results_and_tasks_fix.sql` dari folder `supabase/migrations/` melalui **Supabase → SQL Editor**.
+- Jalankan migration `202611120001_profile_signup_metadata.sql`, `202611120002_firebase_auth_bridge.sql`, `202611270001_week8_exam_results_and_tasks_fix.sql`, lalu `202612020001_week9_exam_packages_and_questions.sql` dari folder `supabase/migrations/` melalui **Supabase → SQL Editor**.
 - Untuk mencegah Supabase Free Tier auto-pause saat idle 7 hari, tambahkan GitHub Repository Secrets `SUPABASE_URL` dan `SUPABASE_PUBLISHABLE_KEY` agar workflow `.github/workflows/supabase_keepalive.yml` aktif menjaga database tetap online.
 - Di **Supabase → Authentication → Third-Party Auth**, tambahkan Firebase dengan Project ID `ukkmate`; Supabase memakai Firebase ID token untuk memeriksa RLS. Jangan gunakan **Authentication → Providers → Google** Supabase untuk tombol Google native aplikasi.
 - Buat bucket private `avatars`, `materials`, dan `assignments`, lalu jalankan policies Storage yang sesuai dengan pola path `<firebase-uid>/...`.
