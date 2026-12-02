@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:ukkmate/core/config/env_config.dart';
 import 'package:ukkmate/core/constants/app_version.dart';
 import 'package:ukkmate/core/services/offline_sync_service.dart';
+import 'package:ukkmate/features/latihan/ukk_question_bank.dart';
 
 /// Configuration and service bridge for Backend (Firebase & Supabase).
 ///
@@ -600,6 +601,71 @@ class BackendConfig {
       throw ArgumentError.value(bucket, 'bucket', 'Bucket tidak dikenal.');
     }
     return client.storage.from(bucket).createSignedUrl(path, 300);
+  }
+
+  Future<List<Map<String, dynamic>>> fetchExamPackages() async {
+    try {
+      if (_initialized && currentUser != null) {
+        final rows = await client
+            .from('exam_packages')
+            .select()
+            .order('created_at', ascending: true);
+        final list = List<Map<String, dynamic>>.from(rows);
+        if (list.isNotEmpty) {
+          await _offlineSync.cacheExamPackages(list);
+          await _offlineSync.setLastSyncNow();
+          return list;
+        }
+      }
+    } catch (_) {}
+
+    final cached = await _offlineSync.getCachedExamPackages();
+    if (cached.isNotEmpty) return cached;
+    await _offlineSync.cacheExamPackages(UkkQuestionBank.defaultPackages);
+    return UkkQuestionBank.defaultPackages;
+  }
+
+  Future<List<UkkQuestion>> fetchPackageQuestions(String? packageId) async {
+    if (packageId != null && packageId.isNotEmpty) {
+      try {
+        if (_initialized && currentUser != null) {
+          final rows = await client
+              .from('questions')
+              .select()
+              .eq('package_id', packageId)
+              .order('order_index', ascending: true);
+          final list = List<Map<String, dynamic>>.from(rows);
+          if (list.isNotEmpty) {
+            await _offlineSync.cachePackageQuestions(packageId, list);
+            await _offlineSync.setLastSyncNow();
+            return list.map(UkkQuestion.fromMap).toList();
+          }
+        }
+      } catch (_) {}
+
+      final cached = await _offlineSync.getCachedPackageQuestions(packageId);
+      if (cached.isNotEmpty) {
+        return cached.map(UkkQuestion.fromMap).toList();
+      }
+    }
+
+    final fallback = UkkQuestionBank.questionsForPackage(packageId);
+    if (packageId != null && packageId.isNotEmpty) {
+      await _offlineSync.cachePackageQuestions(
+        packageId,
+        fallback.map((q) => q.toMap()).toList(),
+      );
+    }
+    return fallback;
+  }
+
+  Future<int> downloadPackageForOffline(String packageId) async {
+    final questions = await fetchPackageQuestions(packageId);
+    await _offlineSync.cachePackageQuestions(
+      packageId,
+      questions.map((q) => q.toMap()).toList(),
+    );
+    return questions.length;
   }
 
   String get connectionStatusText {

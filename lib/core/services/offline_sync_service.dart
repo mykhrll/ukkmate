@@ -12,6 +12,8 @@ class OfflineSyncService {
   static const String _materialsKey = 'offline_cache_materials';
   static const String _tasksKey = 'offline_cache_tasks';
   static const String _examResultsKey = 'offline_cache_exam_results';
+  static const String _packagesKey = 'offline_cache_exam_packages';
+  static const String _questionsPrefix = 'offline_cache_questions_';
   static const String _queueKey = 'offline_pending_sync_queue';
   static const String _lastSyncKey = 'offline_last_sync_at';
 
@@ -82,6 +84,36 @@ class OfflineSyncService {
     final current = await getCachedExamResults();
     final syncedOnly = current.where((item) => item['synced'] != false).toList();
     await cacheExamResults(syncedOnly);
+  }
+
+  Future<void> cacheExamPackages(List<Map<String, dynamic>> packages) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_packagesKey, jsonEncode(packages));
+  }
+
+  Future<List<Map<String, dynamic>>> getCachedExamPackages() async {
+    final prefs = await SharedPreferences.getInstance();
+    return _decodeList(prefs.getString(_packagesKey));
+  }
+
+  Future<void> cachePackageQuestions(
+    String packageId,
+    List<Map<String, dynamic>> questions,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('$_questionsPrefix$packageId', jsonEncode(questions));
+  }
+
+  Future<List<Map<String, dynamic>>> getCachedPackageQuestions(
+    String packageId,
+  ) async {
+    final prefs = await SharedPreferences.getInstance();
+    return _decodeList(prefs.getString('$_questionsPrefix$packageId'));
+  }
+
+  Future<bool> hasPackageQuestionsCached(String packageId) async {
+    final items = await getCachedPackageQuestions(packageId);
+    return items.isNotEmpty;
   }
 
   Future<void> enqueueOperation({
