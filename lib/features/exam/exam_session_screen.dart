@@ -7,29 +7,20 @@ import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
 import 'package:ukkmate/features/exam/exam_result_screen.dart';
-
-class _ExamQuestion {
-  final String question;
-  final List<String> options;
-  final int correctIndex;
-  final String explanation;
-
-  const _ExamQuestion({
-    required this.question,
-    required this.options,
-    required this.correctIndex,
-    required this.explanation,
-  });
-}
+import 'package:ukkmate/features/latihan/ukk_question_bank.dart';
 
 class ExamSessionScreen extends StatefulWidget {
+  final String? packageId;
   final String packageTitle;
   final String category;
+  final int durationMinutes;
 
   const ExamSessionScreen({
     super.key,
+    this.packageId,
     this.packageTitle = 'Simulasi CBT UKK RPL',
-    this.category = 'RPL',
+    this.category = 'Pemrograman Web',
+    this.durationMinutes = 90,
   });
 
   @override
@@ -37,124 +28,28 @@ class ExamSessionScreen extends StatefulWidget {
 }
 
 class _ExamSessionScreenState extends State<ExamSessionScreen> {
-  static const List<_ExamQuestion> _questions = [
-    _ExamQuestion(
-      question: 'Dalam rekayasa perangkat lunak, apa kepanjangan dan fungsi utama pola arsitektur MVC?',
-      options: [
-        'Model, View, Controller — memisahkan data, tampilan, dan alur logika',
-        'Module, View, Component — menggabungkan database langsung ke UI',
-        'Model, Variable, Component — mengelola memori aplikasi mobile',
-        'Module, Variable, Controller — mengatur routing jaringan lokal',
-      ],
-      correctIndex: 0,
-      explanation: 'MVC memisahkan Model (data & aturan bisnis), View (antarmuka), dan Controller (penghubung input dengan model).',
-    ),
-    _ExamQuestion(
-      question: 'Normalisasi basis data ke bentuk 3NF (Third Normal Form) bertujuan utama untuk?',
-      options: [
-        'Memperbanyak duplikasi kolom agar query lebih cepat',
-        'Menghilangkan dependensi transitif antar kolom non-key',
-        'Menghapus seluruh primary key dari tabel relasional',
-        'Mengubah tabel relasional menjadi file teks statis',
-      ],
-      correctIndex: 1,
-      explanation: '3NF memastikan setiap atribut non-key bergantung penuh hanya pada primary key, tanpa ketergantungan transitif.',
-    ),
-    _ExamQuestion(
-      question: 'Perintah SQL manakah yang digunakan untuk menggabungkan baris dari dua tabel hanya jika terdapat kecocokan kunci di kedua tabel?',
-      options: ['LEFT JOIN', 'CROSS JOIN', 'INNER JOIN', 'UNION ALL'],
-      correctIndex: 2,
-      explanation: 'INNER JOIN hanya mengembalikan baris yang memiliki pasangan nilai cocok pada kedua tabel.',
-    ),
-    _ExamQuestion(
-      question: 'Dalam protokol HTTP RESTful API, method yang paling tepat digunakan untuk memperbarui sebagian field pada resource tertentu adalah?',
-      options: ['GET', 'DELETE', 'PATCH', 'HEAD'],
-      correctIndex: 2,
-      explanation: 'PATCH digunakan untuk pembaruan parsial resource, sedangkan PUT umumnya mengganti keseluruhan resource.',
-    ),
-    _ExamQuestion(
-      question: 'Kode status HTTP 401 (Unauthorized) menandakan bahwa request ke server gagal karena?',
-      options: [
-        'Server mengalami crash internal',
-        'Autentikasi/token kredensial tidak valid atau belum disertakan',
-        'Halaman URL tidak ditemukan sama sekali',
-        'Ukuran file upload melebihi batas server',
-      ],
-      correctIndex: 1,
-      explanation: 'Status 401 menunjukkan klien belum terautentikasi atau token akses yang dikirim tidak sah.',
-    ),
-    _ExamQuestion(
-      question: 'Mengapa kunci rahasia seperti Supabase service_role key tidak boleh disimpan di kode aplikasi Flutter?',
-      options: [
-        'Karena Flutter tidak mendukung tipe data String panjang',
-        'Karena aplikasi client dapat didekompilasi sehingga service_role dapat membypass seluruh RLS',
-        'Karena service_role hanya berjalan pada sistem operasi Linux',
-        'Karena key tersebut memperbesar ukuran file APK lebih dari 100 MB',
-      ],
-      correctIndex: 1,
-      explanation: 'APK dapat dibongkar (reverse engineered); service_role membypass Row Level Security sehingga hanya boleh berada di server/Edge Function.',
-    ),
-    _ExamQuestion(
-      question: 'Pada desain jaringan TKJ, subnet mask /26 dalam notasi desimal bertitik (IPv4) adalah?',
-      options: [
-        '255.255.255.128',
-        '255.255.255.192',
-        '255.255.255.224',
-        '255.255.255.240',
-      ],
-      correctIndex: 1,
-      explanation: 'Prefix /26 berarti 26 bit bernilai 1, sehingga oktet terakhir bernilai 128 + 64 = 192 (255.255.255.192).',
-    ),
-    _ExamQuestion(
-      question: 'Jenis pengujian perangkat lunak yang fokus memverifikasi input dan output aplikasi tanpa melihat struktur kode sumber disebut?',
-      options: [
-        'White-box Testing',
-        'Unit Profiling',
-        'Black-box Testing',
-        'Static Code Linting',
-      ],
-      correctIndex: 2,
-      explanation: 'Black-box Testing menguji fungsionalitas sistem berdasarkan spesifikasi kebutuhan pengguna tanpa inspeksi implementasi internal.',
-    ),
-    _ExamQuestion(
-      question: 'Dalam arsitektur Offline-First, fungsi utama dari antrean sinkronisasi lokal (sync queue) adalah?',
-      options: [
-        'Menghapus data ujian siswa saat Wi-Fi terputus',
-        'Menyimpan transaksi offline sementara dan mengirimkannya otomatis saat perangkat kembali terhubung internet',
-        'Mencegah aplikasi membuka halaman login',
-        'Menggantikan peran autentikasi pengguna',
-      ],
-      correctIndex: 1,
-      explanation: 'Sync queue menjaga agar data jawaban atau tugas yang dikerjakan saat offline tidak hilang dan tersinkron saat online.',
-    ),
-    _ExamQuestion(
-      question: 'Fungsi fitur Row Level Security (RLS) pada database PostgreSQL/Supabase adalah?',
-      options: [
-        'Mempercepat animasi UI Flutter',
-        'Membatasi baris data mana yang boleh dibaca/diubah oleh pengguna berdasarkan identitas/token JWT',
-        'Mengompresi aset gambar di folder assets/',
-        'Menjalankan kompilasi Gradle secara paralel',
-      ],
-      correctIndex: 1,
-      explanation: 'RLS menegakkan kontrol akses per baris di level database berdasarkan klaim JWT pengguna.',
-    ),
-  ];
-
+  List<UkkQuestion> _questions = const [];
+  bool _isLoadingQuestions = true;
   int _currentQuestionIndex = 0;
   final Map<int, int> _answers = {};
   String? _examSessionId;
-  int _remainingSeconds = 5400; // 90 menit
+  late int _remainingSeconds;
   Timer? _countdownTimer;
   bool _isSubmitting = false;
 
   @override
   void initState() {
     super.initState();
+    _remainingSeconds = widget.durationMinutes * 60;
+    _questions = UkkQuestionBank.questionsForPackage(widget.packageId);
+    _isLoadingQuestions = false;
+
     if (!kIsWeb) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
       _enableSecureMode();
     }
     _initExamSession();
+    _loadQuestionsFromBackend();
     _countdownTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (!mounted) return;
       if (_remainingSeconds <= 1) {
@@ -173,6 +68,20 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
       _disableSecureMode();
     }
     super.dispose();
+  }
+
+  Future<void> _loadQuestionsFromBackend() async {
+    if (widget.packageId == null) return;
+    try {
+      final loaded = await BackendConfig().fetchPackageQuestions(
+        widget.packageId,
+      );
+      if (!mounted || loaded.isEmpty) return;
+      setState(() {
+        _questions = loaded;
+        _isLoadingQuestions = false;
+      });
+    } catch (_) {}
   }
 
   Future<void> _initExamSession() async {
@@ -197,7 +106,7 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
   }
 
   Future<void> _finishExam() async {
-    if (_isSubmitting) return;
+    if (_isSubmitting || _questions.isEmpty) return;
     setState(() => _isSubmitting = true);
     _countdownTimer?.cancel();
 
@@ -217,7 +126,7 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
       }
       reviewItems.add(
         ExamReviewItem(
-          question: q.question,
+          question: q.questionText,
           options: q.options,
           correctIndex: q.correctIndex,
           selectedIndex: selected,
@@ -280,27 +189,29 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
       backgroundColor: AppColors.backgroundLight,
       appBar: _buildAppBar(),
       body: SafeArea(
-        child: SelectionContainer.disabled(
-          child: Column(
-            children: [
-              _buildProgressIndicator(),
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.all(24.0),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _buildQuestionCard(),
-                      const SizedBox(height: 24),
-                      _buildOptions(),
-                    ],
-                  ),
+        child: _isLoadingQuestions || _questions.isEmpty
+            ? const Center(child: CircularProgressIndicator())
+            : SelectionContainer.disabled(
+                child: Column(
+                  children: [
+                    _buildProgressIndicator(),
+                    Expanded(
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.all(24.0),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _buildQuestionCard(),
+                            const SizedBox(height: 24),
+                            _buildOptions(),
+                          ],
+                        ),
+                      ),
+                    ),
+                    _buildBottomNavigation(),
+                  ],
                 ),
               ),
-              _buildBottomNavigation(),
-            ],
-          ),
-        ),
       ),
     );
   }
@@ -317,9 +228,7 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
         children: [
           Text(
             widget.packageTitle,
-            style: AppTextStyles.bodyText1.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
+            style: AppTextStyles.bodyText1.copyWith(fontWeight: FontWeight.bold),
             overflow: TextOverflow.ellipsis,
           ),
           const SizedBox(height: 2),
@@ -395,7 +304,7 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
           ),
           const SizedBox(height: 16),
           Text(
-            current.question,
+            current.questionText,
             style: AppTextStyles.bodyText1.copyWith(
               height: 1.5,
               fontWeight: FontWeight.w500,

@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
+import 'package:ukkmate/features/exam/exam_session_screen.dart';
 import 'package:ukkmate/features/latihan/latihan_soal_screen.dart';
+import 'package:ukkmate/features/latihan/ukk_question_bank.dart';
 
 class LatihanMandiriScreen extends StatefulWidget {
   const LatihanMandiriScreen({super.key});
@@ -12,14 +15,34 @@ class LatihanMandiriScreen extends StatefulWidget {
 
 class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
   int _selectedCategoryIndex = 0;
+  List<Map<String, dynamic>> _packages = UkkQuestionBank.defaultPackages;
+  List<Map<String, dynamic>> _results = const [];
 
   final List<String> _categories = [
     'Semua Elemen',
     'Pemrograman Web',
     'Basis Data & SQL',
     'Jaringan Komputer',
-    'Pemrograman Objek (OOP)',
+    'Pemrograman Objek',
   ];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  Future<void> _loadData() async {
+    try {
+      final packages = await BackendConfig().fetchExamPackages();
+      final results = await BackendConfig().fetchExamResults();
+      if (!mounted) return;
+      setState(() {
+        _packages = packages;
+        _results = results;
+      });
+    } catch (_) {}
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -197,8 +220,8 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
             children: [
               Expanded(
                 child: _buildMetricItem(
-                  '14 / 20 Soal',
-                  'Progres Hari Ini',
+                  '${_results.fold<int>(0, (s, r) => s + ((r['correct_answers'] as num?)?.toInt() ?? 0) + ((r['incorrect_answers'] as num?)?.toInt() ?? 0))} Soal',
+                  'Total Dikerjakan',
                   Icons.check_circle_outline,
                 ),
               ),
@@ -209,7 +232,7 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
               ),
               Expanded(
                 child: _buildMetricItem(
-                  '85% Akurat',
+                  '${_results.isEmpty ? 0 : (_results.fold<int>(0, (s, r) => s + ((r['score'] as num?)?.toInt() ?? 0)) / _results.length).round()}% Akurat',
                   'Tingkat Ketepatan',
                   Icons.trending_up,
                 ),
@@ -221,7 +244,7 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
               ),
               Expanded(
                 child: _buildMetricItem(
-                  '4 Paket',
+                  '${_results.length} Paket',
                   'Telah Diselesaikan',
                   Icons.task_alt,
                 ),
@@ -311,14 +334,21 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
             Expanded(
               child: _buildModeCard(
                 title: 'Drill Kilat',
-                subtitle: '10 Soal Acak',
+                subtitle: 'Soal Acak Cepat',
                 icon: Icons.flash_on,
                 color: AppColors.warningOrange,
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const LatihanSoalScreen()),
-                  );
+                    MaterialPageRoute(
+                      builder: (_) => const LatihanSoalScreen(
+                        packageTitle: 'Drill Kilat UKK',
+                        category: 'Campuran RPL/TKJ',
+                        difficulty: 'Drill Cepat',
+                        durationMinutes: 20,
+                      ),
+                    ),
+                  ).then((_) => _loadData());
                 },
               ),
             ),
@@ -332,8 +362,16 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const LatihanSoalScreen()),
-                  );
+                    MaterialPageRoute(
+                      builder: (_) => const LatihanSoalScreen(
+                        packageId: UkkQuestionBank.webPackageId,
+                        packageTitle: 'Studi Kasus Pemrograman Web',
+                        category: 'Pemrograman Web',
+                        difficulty: 'Kasus UKK',
+                        durationMinutes: 45,
+                      ),
+                    ),
+                  ).then((_) => _loadData());
                 },
               ),
             ),
@@ -347,8 +385,15 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
                 onTap: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const LatihanSoalScreen()),
-                  );
+                    MaterialPageRoute(
+                      builder: (_) => const ExamSessionScreen(
+                        packageId: UkkQuestionBank.dbPackageId,
+                        packageTitle: 'Uji Waktu Basis Data & SQL',
+                        category: 'Basis Data & SQL',
+                        durationMinutes: 40,
+                      ),
+                    ),
+                  ).then((_) => _loadData());
                 },
               ),
             ),
@@ -472,7 +517,7 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
           ],
         ),
         Text(
-          '5 Tersedia',
+          '${_packages.length} Tersedia',
           style: AppTextStyles.caption.copyWith(
             color: AppColors.primaryBlue,
             fontWeight: FontWeight.bold,
@@ -483,67 +528,40 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
   }
 
   List<Widget> _buildFilteredPackages(BuildContext context) {
-    final List<Map<String, dynamic>> allPackages = [
-      {
-        'title': 'Studi Kasus 1: Query SQL & Normalisasi Basis Data',
-        'desc': 'Latihan relasi tabel 1NF-3NF, indexing query, inner/left join, dan subquery kompleks pada sistem informasi sekolah.',
-        'tag': 'RPL',
-        'level': 'Kasus UKK (Mahir)',
-        'category': 'Basis Data & SQL',
-        'questions': '25 Soal',
-        'duration': '45 Menit',
-        'score': '88%',
-        'isCompleted': true,
-      },
-      {
-        'title': 'Studi Kasus 2: Backend RESTful API & Endpoint JWT',
-        'desc': 'Pembuatan arsitektur endpoint MVC, middleware otentikasi JWT token, status kode HTTP, dan pengujian via Postman.',
-        'tag': 'RPL',
-        'level': 'Level 2 (Menengah)',
-        'category': 'Pemrograman Web',
-        'questions': '30 Soal',
-        'duration': '50 Menit',
-        'score': '82%',
-        'isCompleted': true,
-      },
-      {
-        'title': 'Studi Kasus 3: Topologi VLAN Trunking & Routing OSPF',
-        'desc': 'Konfigurasi VLAN ID 802.1Q pada switch manageable, inter-VLAN routing, dan kalkulasi subnet VLSM.',
-        'tag': 'TKJ',
-        'level': 'Kasus UKK (Mahir)',
-        'category': 'Jaringan Komputer',
-        'questions': '25 Soal',
-        'duration': '40 Menit',
-        'score': null,
-        'isCompleted': false,
-      },
-      {
-        'title': 'Studi Kasus 4: Paradigma Object-Oriented Programming (OOP)',
-        'desc': 'Implementasi konsep Encapsulation, Inheritance, Polymorphism, dan Abstraction pada arsitektur perangkat lunak.',
-        'tag': 'RPL',
-        'level': 'Level 1 (Dasar)',
-        'category': 'Pemrograman Objek (OOP)',
-        'questions': '20 Soal',
-        'duration': '35 Menit',
-        'score': '90%',
-        'isCompleted': true,
-      },
-      {
-        'title': 'Studi Kasus 5: Keamanan Jaringan & Firewall MikroTik',
-        'desc': 'Penyusunan filter rules forward/input, pencegahan serangan brute-force SSH/Winbox, dan konfigurasi NAT Masquerade.',
-        'tag': 'TKJ',
-        'level': 'Level 2 (Menengah)',
-        'category': 'Jaringan Komputer',
-        'questions': '20 Soal',
-        'duration': '30 Menit',
-        'score': null,
-        'isCompleted': false,
-      },
-    ];
+    final completedByTitle = <String, int>{};
+    for (final r in _results) {
+      final title = r['package_title'] as String? ?? '';
+      final score = (r['score'] as num?)?.toInt() ?? 0;
+      if (title.isNotEmpty) {
+        completedByTitle.putIfAbsent(title, () => score);
+      }
+    }
+
+    final mappedPackages = _packages.map((raw) {
+      final title = raw['title'] as String? ?? 'Paket Latihan';
+      final category = raw['category'] as String? ?? 'Pemrograman Web';
+      final isTkj = category.toLowerCase().contains('jaringan');
+      final latestScore = completedByTitle[title];
+      return {
+        'id': raw['id']?.toString() ?? '',
+        'title': title,
+        'desc': raw['description'] as String? ?? '',
+        'tag': isTkj ? 'TKJ' : 'RPL',
+        'level': raw['difficulty'] as String? ?? 'Menengah',
+        'category': category,
+        'questions': '${(raw['question_count'] as num?)?.toInt() ?? 5} Soal',
+        'duration': '${(raw['duration_minutes'] as num?)?.toInt() ?? 45} Menit',
+        'durationMinutes': (raw['duration_minutes'] as num?)?.toInt() ?? 45,
+        'score': latestScore != null ? '$latestScore%' : null,
+        'isCompleted': latestScore != null,
+      };
+    }).toList();
 
     final filtered = _selectedCategoryIndex == 0
-        ? allPackages
-        : allPackages.where((p) => p['category'] == _categories[_selectedCategoryIndex]).toList();
+        ? mappedPackages
+        : mappedPackages
+              .where((p) => p['category'] == _categories[_selectedCategoryIndex])
+              .toList();
 
     if (filtered.isEmpty) {
       return [
@@ -684,8 +702,17 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const LatihanSoalScreen()),
-                  );
+                    MaterialPageRoute(
+                      builder: (_) => LatihanSoalScreen(
+                        packageId: pkg['id'] as String?,
+                        packageTitle: pkg['title'] as String? ?? 'Latihan',
+                        category: pkg['category'] as String? ?? 'RPL',
+                        difficulty: pkg['level'] as String? ?? 'Menengah',
+                        durationMinutes:
+                            (pkg['durationMinutes'] as int?) ?? 45,
+                      ),
+                    ),
+                  ).then((_) => _loadData());
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: isCompleted ? AppColors.backgroundDark : AppColors.primaryBlue,

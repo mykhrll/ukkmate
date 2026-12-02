@@ -5,10 +5,21 @@ import 'package:ukkmate/core/theme/app_text_styles.dart';
 import 'package:ukkmate/core/widgets/custom_card.dart';
 
 class StatsCard extends StatelessWidget {
-  const StatsCard({super.key});
+  final int averageScore;
+  final int totalQuestionsAnswered;
+  final int completedSessions;
+
+  const StatsCard({
+    super.key,
+    this.averageScore = 0,
+    this.totalQuestionsAnswered = 0,
+    this.completedSessions = 0,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final clampedPercent = (averageScore / 100).clamp(0.0, 1.0);
+
     return CustomCard(
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -16,14 +27,8 @@ class StatsCard extends StatelessWidget {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text(
-                'Statistik Belajar Anda',
-                style: AppTextStyles.headline3,
-              ),
-              const Icon(
-                Icons.more_horiz,
-                color: AppColors.textSecondary,
-              ),
+              Text('Statistik Belajar Anda', style: AppTextStyles.headline3),
+              const Icon(Icons.more_horiz, color: AppColors.textSecondary),
             ],
           ),
           const SizedBox(height: 24),
@@ -33,12 +38,12 @@ class StatsCard extends StatelessWidget {
                 radius: 50.0,
                 lineWidth: 10.0,
                 animation: true,
-                percent: 0.85,
+                percent: clampedPercent,
                 center: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
-                      "85%",
+                      '$averageScore%',
                       style: AppTextStyles.headline3.copyWith(
                         color: AppColors.primaryBlue,
                       ),
@@ -58,14 +63,14 @@ class StatsCard extends StatelessWidget {
                       icon: Icons.assignment_turned_in,
                       color: AppColors.primaryGreen,
                       title: 'Total Soal',
-                      value: '1,245',
+                      value: '$totalQuestionsAnswered',
                     ),
                     const SizedBox(height: 16),
                     _buildStatItem(
-                      icon: Icons.timer,
+                      icon: Icons.check_circle_outline,
                       color: AppColors.warningOrange,
-                      title: 'Waktu Belajar',
-                      value: '48j 30m',
+                      title: 'Sesi Selesai',
+                      value: '$completedSessions Sesi',
                     ),
                   ],
                 ),
@@ -103,12 +108,7 @@ class StatsCard extends StatelessWidget {
                 color: AppColors.textSecondary,
               ),
             ),
-            Text(
-              value,
-              style: AppTextStyles.bodyText1.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            Text(value, style: AppTextStyles.headline3.copyWith(fontSize: 16)),
           ],
         ),
       ],

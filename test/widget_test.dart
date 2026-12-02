@@ -2,10 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ukkmate/core/config/env_config.dart';
+import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/services/offline_sync_service.dart';
 import 'package:ukkmate/features/exam/exam_result_screen.dart';
 import 'package:ukkmate/features/exam/exam_session_screen.dart';
+import 'package:ukkmate/features/home/widgets/competency_card.dart';
+import 'package:ukkmate/features/home/widgets/stats_card.dart';
 import 'package:ukkmate/features/latihan/latihan_mandiri_screen.dart';
+import 'package:ukkmate/features/latihan/latihan_screen.dart';
+import 'package:ukkmate/features/latihan/latihan_soal_screen.dart';
+import 'package:ukkmate/features/latihan/ukk_question_bank.dart';
 import 'package:ukkmate/features/navigation/main_navigation.dart';
 import 'package:ukkmate/features/sinkronisasi/status_sinkronisasi_screen.dart';
 import 'package:ukkmate/features/splash/splash_screen.dart';
@@ -144,6 +150,72 @@ void main() {
       await tester.tap(find.text('Lihat Pembahasan'));
       await tester.pumpAndSettle();
       expect(find.text('Pembahasan Soal'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Prioritas 1 Minggu ke-9: StatsCard, CompetencyCard, LatihanScreen, & LatihanSoalScreen bekerja dengan bank soal dinamis',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final packages = await BackendConfig().fetchExamPackages();
+      expect(packages.length, 4);
+
+      final questions = await BackendConfig().fetchPackageQuestions(
+        UkkQuestionBank.dbPackageId,
+      );
+      expect(questions.isNotEmpty, true);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                StatsCard(
+                  averageScore: 88,
+                  totalQuestionsAnswered: 15,
+                  completedSessions: 3,
+                ),
+                CompetencyCard(
+                  metrics: [
+                    CompetencyMetric(
+                      title: 'Basis Data & SQL',
+                      percent: 0.9,
+                      color: Colors.blue,
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('88%'), findsOneWidget);
+      expect(find.text('3 Sesi'), findsOneWidget);
+      expect(find.text('Basis Data & SQL'), findsOneWidget);
+
+      await tester.pumpWidget(const MaterialApp(home: LatihanScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Paket A: Pemrograman Web & REST API'), findsOneWidget);
+      await tester.tap(find.text('TKJ'));
+      await tester.pumpAndSettle();
+      expect(find.text('Paket C: Administrasi Server & Jaringan TKJ'), findsOneWidget);
+      expect(find.text('Paket A: Pemrograman Web & REST API'), findsNothing);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: LatihanSoalScreen(
+            packageId: UkkQuestionBank.dbPackageId,
+            packageTitle: 'Paket B: SQL',
+            category: 'Basis Data & SQL',
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.text('Paket B: SQL'), findsOneWidget);
+      expect(find.text('Pertanyaan #1 dari 5'), findsOneWidget);
     },
   );
 }

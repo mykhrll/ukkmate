@@ -10,6 +10,7 @@ import 'package:ukkmate/features/home/widgets/menu_card.dart';
 import 'package:ukkmate/features/home/widgets/stats_card.dart';
 import 'package:ukkmate/features/latihan/latihan_mandiri_screen.dart';
 import 'package:ukkmate/features/materi/materi_screen.dart';
+import 'package:ukkmate/features/riwayat/riwayat_screen.dart';
 import 'package:ukkmate/features/tugas/tugas_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -23,6 +24,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _profile;
+  List<Map<String, dynamic>> _examResults = const [];
   int _points = 0;
 
   @override
@@ -42,11 +44,60 @@ class _HomeScreenState extends State<HomeScreen> {
       if (!mounted) return;
       setState(() {
         _profile = profile;
+        _examResults = results;
         _points = computedPoints;
       });
     } catch (_) {
       // Keep graceful defaults when offline or unauthenticated (e.g. widget tests)
     }
+  }
+
+  int get _averageScore {
+    if (_examResults.isEmpty) return 0;
+    final total = _examResults.fold<int>(
+      0,
+      (sum, item) => sum + ((item['score'] as num?)?.toInt() ?? 0),
+    );
+    return (total / _examResults.length).round();
+  }
+
+  int get _totalQuestionsAnswered {
+    return _examResults.fold<int>(
+      0,
+      (sum, item) =>
+          sum +
+          ((item['correct_answers'] as num?)?.toInt() ?? 0) +
+          ((item['incorrect_answers'] as num?)?.toInt() ?? 0),
+    );
+  }
+
+  List<CompetencyMetric> get _competencyMetrics {
+    if (_examResults.isEmpty) return const [];
+    final grouped = <String, List<int>>{};
+    for (final item in _examResults) {
+      final category = (item['category'] as String?)?.trim();
+      final key = (category == null || category.isEmpty) ? 'Umum' : category;
+      final score = (item['score'] as num?)?.toInt() ?? 0;
+      grouped.putIfAbsent(key, () => []).add(score);
+    }
+
+    const palette = [
+      AppColors.primaryBlue,
+      AppColors.primaryGreen,
+      AppColors.warningOrange,
+    ];
+    final entries = grouped.entries.take(3).toList();
+    return [
+      for (int i = 0; i < entries.length; i++)
+        CompetencyMetric(
+          title: entries[i].key,
+          percent:
+              (entries[i].value.reduce((a, b) => a + b) /
+                  entries[i].value.length) /
+              100.0,
+          color: palette[i % palette.length],
+        ),
+    ];
   }
 
   @override
@@ -65,9 +116,25 @@ class _HomeScreenState extends State<HomeScreen> {
               const SizedBox(height: 32),
               _buildMenuGrid(context),
               const SizedBox(height: 32),
-              const StatsCard(),
+              StatsCard(
+                averageScore: _averageScore,
+                totalQuestionsAnswered: _totalQuestionsAnswered,
+                completedSessions: _examResults.length,
+              ),
               const SizedBox(height: 32),
-              const CompetencyCard(),
+              CompetencyCard(
+                metrics: _competencyMetrics,
+                onViewAll: () {
+                  if (widget.onNavigateTab != null) {
+                    widget.onNavigateTab!(2);
+                  } else {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const RiwayatScreen()),
+                    );
+                  }
+                },
+              ),
               const SizedBox(height: 32),
             ],
           ),
@@ -257,7 +324,7 @@ class _HomeScreenState extends State<HomeScreen> {
             Navigator.push(
               context,
               MaterialPageRoute(builder: (_) => const LatihanMandiriScreen()),
-            );
+            ).then((_) => _loadDashboardData());
           },
         ),
         MenuCard(
