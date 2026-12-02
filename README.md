@@ -8,7 +8,7 @@
 > **Nama:** Muhamad Khoirul Ramadhan  
 > **NPM:** 2413025012  
 > **Program Studi:** Pendidikan Teknologi Informasi  
-> **Versi Aplikasi:** v0.2.15+27
+> **Versi Aplikasi:** v0.2.16+28
 > **Tautan Repositori:** https://github.com/mykhrll/ukkmate  
 
 ---
@@ -56,7 +56,7 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
 
 ---
 
-## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.15)
+## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.16)
 
 1. **Splash Screen Animasi Kode Murni (v0.2.14 — Diperbarui di Minggu ke-8):**
    - Mengganti pemutar video MP4 (`video_player`) dengan animasi Flutter murni berbasis `AnimationController` dan `CurvedAnimation` (`ScaleTransition`, `FadeTransition`, `SlideTransition`, dan *progress bar* halus berdurasi ~2.3 detik).
@@ -168,6 +168,11 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
     - Menghubungkan `StatsCard` dan `CompetencyCard` di `HomeScreen` ke hasil ujian aktual siswa (`fetchExamResults`).
     - Mengaktifkan pencarian, filter jurusan/status offline, pengunduhan paket offline pada `LatihanScreen` & `LatihanMandiriScreen`, serta navigasi soal penuh dengan pembahasan pada `LatihanSoalScreen`.
 
+22. **Portal Guru Dinamis & Kebijakan RLS Lintas Kelas (v0.2.16+28 — Minggu ke-9 Prioritas 2):**
+    - Menambahkan migration `202612020002_week9_guru_classes_and_rls.sql` untuk tabel `classes` dan `class_members`, kolom `users.class_name`, fungsi `security definer` `is_ukkmate_guru_or_admin()`, serta kebijakan RLS baca/kelola lintas kelas bagi guru & admin (`users`, `exam_results`, `exam_sessions`, `tasks`, `exam_packages`, `questions`).
+    - Menambahkan `fetchGuruOverview()`, `assignTaskToStudent()`, dan `createExamPackage()` di `BackendConfig`.
+    - Menghubungkan `GuruDashboardScreen`, `GuruDaftarAsesiScreen`, dan `GuruBankSoalScreen` ke data Supabase (dengan fallback lokal saat mode offline/demo), mengaktifkan filter kelas/status, pencarian siswa, ekspor rekap CSV ke clipboard, penugasan tugas praktikum siswa, pratinjau soal langsung, dan pembuatan paket bank soal baru tanpa tombol stub kosong.
+
 ---
 
 ## 📂 Struktur Arsitektur Direktori
@@ -247,7 +252,7 @@ flutter pub get
 
 ### Konfigurasi Supabase Flutter
 - Simpan Project URL dan publishable key di `BackendConfig`; publishable key memang ditujukan untuk aplikasi client.
-- Jalankan migration `202611120001_profile_signup_metadata.sql`, `202611120002_firebase_auth_bridge.sql`, `202611270001_week8_exam_results_and_tasks_fix.sql`, lalu `202612020001_week9_exam_packages_and_questions.sql` dari folder `supabase/migrations/` melalui **Supabase → SQL Editor**.
+- Jalankan migration `202611120001_profile_signup_metadata.sql`, `202611120002_firebase_auth_bridge.sql`, `202611270001_week8_exam_results_and_tasks_fix.sql`, `202612020001_week9_exam_packages_and_questions.sql`, dan `202612020002_week9_guru_classes_and_rls.sql` dari folder `supabase/migrations/` melalui **Supabase → SQL Editor**.
 - Untuk mencegah Supabase Free Tier auto-pause saat idle 7 hari, tambahkan GitHub Repository Secrets `SUPABASE_URL` dan `SUPABASE_PUBLISHABLE_KEY` agar workflow `.github/workflows/supabase_keepalive.yml` aktif menjaga database tetap online.
 - Di **Supabase → Authentication → Third-Party Auth**, tambahkan Firebase dengan Project ID `ukkmate`; Supabase memakai Firebase ID token untuk memeriksa RLS. Jangan gunakan **Authentication → Providers → Google** Supabase untuk tombol Google native aplikasi.
 - Buat bucket private `avatars`, `materials`, dan `assignments`, lalu jalankan policies Storage yang sesuai dengan pola path `<firebase-uid>/...`.
@@ -255,7 +260,7 @@ flutter pub get
 - Di Firebase Console, aktifkan provider Google dan pastikan SHA-1 dari signing certificate APK sudah terdaftar. Jika Firebase OAuth client dihapus, perbarui konfigurasi Google/Firebase lalu unduh `google-services.json` terbaru sebelum build dan instal ulang APK.
 - Error `deleted_client` dari Supabase Google Provider tidak berlaku untuk flow native Firebase; flow aplikasi tidak memakai redirect OAuth Supabase.
 - Login email/password dan Google dikelola Firebase; NISN/NIP hanya data profil. Role guru harus ditetapkan oleh admin, bukan pengguna client.
-- Sesi CBT baru mencatat mulai/keluar; tabel `exam_results` dan perhitungan nilai tepercaya belum terhubung. Akses guru/admin lintas kelas juga menunggu tabel relasi kelas dan policy khusus.
+- Tabel `exam_results`, `exam_packages`, `questions`, `classes`, dan `class_members` serta policy RLS lintas kelas bagi guru telah tersedia di `supabase/migrations/`; pastikan seluruh file migration tersebut sudah dijalankan di proyek Supabase aktif dan akun guru/admin diberi role `guru`/`admin` langsung di database (bukan oleh pengguna client).
 - Integrasi sekarang dikumpulkan di `BackendConfig`; pemisahan ke `auth_service.dart`, `supabase_service.dart`, dan `firebase_service.dart` masih menjadi perapian arsitektur berikutnya.
 - Aktifkan Row Level Security (RLS) dan buat policy sebelum tabel diakses dari aplikasi.
 - Jangan pernah menaruh service-role atau secret API key di aplikasi Flutter atau repositori.
