@@ -668,6 +668,125 @@ class BackendConfig {
     return questions.length;
   }
 
+  Future<Map<String, dynamic>> fetchGuruOverview() async {
+    final teacherProfile = await getCurrentProfile();
+    List<Map<String, dynamic>> classes = const [];
+    List<Map<String, dynamic>> students = const [];
+    List<Map<String, dynamic>> examResults = const [];
+    List<Map<String, dynamic>> examSessions = const [];
+
+    if (_initialized && currentUser != null) {
+      try {
+        final classRows = await client
+            .from('classes')
+            .select()
+            .order('name', ascending: true);
+        classes = List<Map<String, dynamic>>.from(classRows);
+      } catch (_) {}
+
+      try {
+        final studentRows = await client
+            .from('users')
+            .select()
+            .eq('role', 'siswa')
+            .order('nama', ascending: true);
+        students = List<Map<String, dynamic>>.from(studentRows);
+      } catch (_) {}
+
+      try {
+        final resultRows = await client
+            .from('exam_results')
+            .select()
+            .order('created_at', ascending: false);
+        examResults = List<Map<String, dynamic>>.from(resultRows);
+      } catch (_) {}
+
+      try {
+        final sessionRows = await client
+            .from('exam_sessions')
+            .select()
+            .order('started_at', ascending: false)
+            .limit(20);
+        examSessions = List<Map<String, dynamic>>.from(sessionRows);
+      } catch (_) {}
+    }
+
+    return {
+      'teacherProfile': teacherProfile,
+      'classes': classes,
+      'students': students,
+      'examResults': examResults,
+      'examSessions': examSessions,
+    };
+  }
+
+  Future<void> assignTaskToStudent({
+    required String studentId,
+    required String title,
+    DateTime? dueDate,
+  }) async {
+    final trimmed = title.trim();
+    if (trimmed.isEmpty) {
+      throw ArgumentError('Judul tugas tidak boleh kosong.');
+    }
+    if (!_initialized || currentUser == null) {
+      throw StateError('Masuk sebagai guru terlebih dahulu untuk mengirim tugas.');
+    }
+    await client.from('tasks').insert({
+      'user_id': studentId,
+      'title': trimmed,
+      'status': 'pending',
+      'due_date': (dueDate ?? DateTime.now().add(const Duration(days: 2)))
+          .toIso8601String()
+          .split('T')
+          .first,
+    });
+  }
+
+  Future<Map<String, dynamic>> createExamPackage({
+    required String title,
+    required String description,
+    required String category,
+    required String difficulty,
+    required int durationMinutes,
+  }) async {
+    final trimmedTitle = title.trim();
+    if (trimmedTitle.isEmpty) {
+      throw ArgumentError('Judul paket tidak boleh kosong.');
+    }
+
+    final payload = {
+      'title': trimmedTitle,
+      'description': description.trim(),
+      'category': category,
+      'difficulty': difficulty,
+      'question_count': 5,
+      'duration_minutes': durationMinutes,
+      'is_featured': false,
+      'is_offline_default': false,
+    };
+
+    if (_initialized && currentUser != null) {
+      final inserted = await client
+          .from('exam_packages')
+          .insert(payload)
+          .select()
+          .single();
+      final current = await _offlineSync.getCachedExamPackages();
+      await _offlineSync.cacheExamPackages([...current, inserted]);
+      return Map<String, dynamic>.from(inserted);
+    }
+
+    final localPkg = {
+      'id': 'local_pkg_${DateTime.now().millisecondsSinceEpoch}',
+      ...payload,
+    };
+    final current = await _offlineSync.getCachedExamPackages();
+    final base = current.isNotEmpty ? current : UkkQuestionBank.defaultPackages;
+    await _offlineSync.cacheExamPackages([...base, localPkg]);
+    return localPkg;
+  }
+
   String get connectionStatusText {
     return _initialized
         ? 'Firebase Auth + Supabase • ${AppVersion.name}'

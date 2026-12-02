@@ -6,6 +6,9 @@ import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/services/offline_sync_service.dart';
 import 'package:ukkmate/features/exam/exam_result_screen.dart';
 import 'package:ukkmate/features/exam/exam_session_screen.dart';
+import 'package:ukkmate/features/guru/guru_bank_soal_screen.dart';
+import 'package:ukkmate/features/guru/guru_daftar_asesi_screen.dart';
+import 'package:ukkmate/features/guru/guru_dashboard_screen.dart';
 import 'package:ukkmate/features/home/widgets/competency_card.dart';
 import 'package:ukkmate/features/home/widgets/stats_card.dart';
 import 'package:ukkmate/features/latihan/latihan_mandiri_screen.dart';
@@ -216,6 +219,60 @@ void main() {
       await tester.pump();
       expect(find.text('Paket B: SQL'), findsOneWidget);
       expect(find.text('Pertanyaan #1 dari 5'), findsOneWidget);
+    },
+  );
+
+  testWidgets(
+    'Prioritas 2 Minggu ke-9: Portal Guru dinamis merender dashboard, daftar asesi, dan bank soal',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+
+      await tester.pumpWidget(
+        const MaterialApp(home: GuruDashboardScreen(embedded: true)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Guru Pendamping UKK RPL & TKJ'), findsOneWidget);
+      expect(find.text('Kelola Bank Soal'), findsOneWidget);
+      await tester.ensureVisible(find.text('Rekap Nilai'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Rekap Nilai'));
+      await tester.pumpAndSettle();
+      expect(find.text('Rekap Nilai Kelas'), findsOneWidget);
+      await tester.tap(find.text('Tutup'));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        const MaterialApp(home: GuruDaftarAsesiScreen(embedded: true)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Daftar Asesi Binaan'), findsOneWidget);
+      expect(find.text('Ekspor Rekap Kesiapan (CSV)'), findsOneWidget);
+
+      await tester.pumpWidget(
+        const MaterialApp(home: GuruBankSoalScreen(embedded: true)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Buat Paket Baru'), findsOneWidget);
+      expect(find.text('Paket A: Pemrograman Web & REST API'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('TKJ (Jaringan)'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('TKJ (Jaringan)'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Paket C: Administrasi Server & Jaringan TKJ'),
+        findsOneWidget,
+      );
+      expect(find.text('Paket A: Pemrograman Web & REST API'), findsNothing);
+
+      await tester.ensureVisible(find.text('Buat Paket Baru'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Buat Paket Baru'));
+      await tester.pumpAndSettle();
+      expect(find.text('Buat Paket Soal Baru'), findsOneWidget);
     },
   );
 }

@@ -1,55 +1,237 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
+import 'package:ukkmate/core/utils/date_formatter.dart';
+import 'package:ukkmate/features/chatbot/chatbot_screen.dart';
 import 'package:ukkmate/features/guru/guru_bank_soal_screen.dart';
 import 'package:ukkmate/features/guru/guru_dashboard_screen.dart';
 
-class GuruDaftarAsesiScreen extends StatelessWidget {
+class GuruDaftarAsesiScreen extends StatefulWidget {
   final bool embedded;
   const GuruDaftarAsesiScreen({super.key, this.embedded = false});
 
   @override
+  State<GuruDaftarAsesiScreen> createState() => _GuruDaftarAsesiScreenState();
+}
+
+class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  Map<String, dynamic>? _teacherProfile;
+  List<Map<String, dynamic>> _classes = const [];
+  List<Map<String, dynamic>> _students = const [];
+  List<Map<String, dynamic>> _examResults = const [];
+  String _selectedRombel = 'Semua';
+  int _selectedStatusFilter = 0; // 0: Semua, 1: Siap UKK, 2: Perlu Remedial
+  bool _sortByScoreDesc = true;
+  bool _isLoading = true;
+  String _lastSync = DateFormatter.getCurrentTimeWib();
+
+  @override
+  void initState() {
+    super.initState();
+    _loadData();
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadData({bool showFeedback = false}) async {
+    setState(() => _isLoading = true);
+    try {
+      final data = await BackendConfig().fetchGuruOverview();
+      if (!mounted) return;
+      setState(() {
+        _teacherProfile = data['teacherProfile'] as Map<String, dynamic>?;
+        _classes = List<Map<String, dynamic>>.from(data['classes'] as List);
+        _students = List<Map<String, dynamic>>.from(data['students'] as List);
+        _examResults = List<Map<String, dynamic>>.from(
+          data['examResults'] as List,
+        );
+        _lastSync = DateFormatter.getCurrentTimeWib();
+        _isLoading = false;
+      });
+      if (showFeedback) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Daftar asesi disinkronkan (${_students.length} siswa ditemukan).',
+            ),
+            backgroundColor: AppColors.primaryGreen,
+          ),
+        );
+      }
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      if (showFeedback) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal menyinkronkan data: $error'),
+            backgroundColor: AppColors.errorRed,
+          ),
+        );
+      }
+    }
+  }
+
+  Map<String, List<Map<String, dynamic>>> get _resultsByStudentId {
+    final map = <String, List<Map<String, dynamic>>>{};
+    for (final r in _examResults) {
+      final uid = r['user_id']?.toString() ?? '';
+      if (uid.isNotEmpty) map.putIfAbsent(uid, () => []).add(r);
+    }
+    return map;
+  }
+
+  int _latestScoreFor(String studentId, Map<String, List<Map<String, dynamic>>> byStudent) {
+    final list = byStudent[studentId];
+    if (list == null || list.isEmpty) return -1;
+    return (list.first['score'] as num?)?.toInt() ?? 0;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final byStudent = _resultsByStudentId;
+    final rombelFiltered = _selectedRombel == 'Semua'
+        ? _students
+        : _students
+              .where(
+                (s) => (s['class_name'] as String? ?? 'XII RPL 1') == _selectedRombel,
+              )
+              .toList();
+
+    final readyCount = rombelFiltered
+        .where((s) => _latestScoreFor(s['id'].toString(), byStudent) >= 75)
+        .length;
+    final remedialCount = rombelFiltered
+        .where((s) {
+          final score = _latestScoreFor(s['id'].toString(), byStudent);
+          return score >= 0 && score < 75;
+        })
+        .length;
+
+    final query = _searchController.text.trim().toLowerCase();
+    final filtered = rombelFiltered.where((s) {
+      final uid = s['id'].toString();
+      final score = _latestScoreFor(uid, byStudent);
+      final matchesStatus = switch (_selectedStatusFilter) {
+        1 => score >= 75,
+        2 => score >= 0 && score < 75,
+        _ => true,
+      };
+      final name = (s['nama'] as String? ?? '').toLowerCase();
+      final nisn = (s['nisn'] as String? ?? '').toLowerCase();
+      final email = (s['email'] as String? ?? '').toLowerCase();
+      final matchesQuery =
+          query.isEmpty ||
+          name.contains(query) ||
+          nisn.contains(query) ||
+          email.contains(query);
+      return matchesStatus && matchesQuery;
+    }).toList();
+
+    filtered.sort((a, b) {
+      if (_sortByScoreDesc) {
+        return _latestScoreFor(
+          b['id'].toString(),
+          byStudent,
+        ).compareTo(_latestScoreFor(a['id'].toString(), byStudent));
+      }
+      return (a['nama'] as String? ?? '').compareTo(
+        b['nama'] as String? ?? '',
+      );
+    });
+
     return Scaffold(
       backgroundColor: AppColors.backgroundLight,
       body: SafeArea(
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildHeader(context),
-              _buildSyncBanner(),
-              _buildTeacherInfo(),
-              _buildRombelChips(),
-              _buildSummaryStats(),
-              _buildSearchBar(),
-              _buildFilterTabs(),
-              _buildListHeader(),
-              const SizedBox(height: 12),
-              _buildStudentCard1(),
-              const SizedBox(height: 10),
-              _buildStudentCard2(),
-              const SizedBox(height: 10),
-              _buildStudentCard3(),
-              const SizedBox(height: 20),
-              _buildDownloadButton(),
-              _buildSyncButton(),
-              const SizedBox(height: 16),
-            ],
+        child: RefreshIndicator(
+          onRefresh: () => _loadData(showFeedback: true),
+          child: SingleChildScrollView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildHeader(context),
+                _buildSyncBanner(),
+                _buildTeacherInfo(rombelFiltered.length),
+                _buildRombelChips(),
+                _buildSummaryStats(
+                  total: rombelFiltered.length,
+                  readyCount: readyCount,
+                  remedialCount: remedialCount,
+                ),
+                _buildSearchBar(),
+                _buildFilterTabs(
+                  total: rombelFiltered.length,
+                  readyCount: readyCount,
+                  remedialCount: remedialCount,
+                ),
+                _buildListHeader(filtered.length),
+                const SizedBox(height: 12),
+                if (_isLoading)
+                  const Padding(
+                    padding: EdgeInsets.all(24),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (filtered.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.borderLight),
+                      ),
+                      child: Text(
+                        _students.isEmpty
+                            ? 'Belum ada data siswa dari Supabase atau akun belum memiliki role guru/admin.'
+                            : 'Tidak ada siswa yang sesuai dengan filter saat ini.',
+                        textAlign: TextAlign.center,
+                        style: AppTextStyles.caption,
+                      ),
+                    ),
+                  )
+                else
+                  for (final student in filtered) ...[
+                    _buildStudentCard(
+                      student,
+                      byStudent[student['id'].toString()] ?? const [],
+                    ),
+                    const SizedBox(height: 10),
+                  ],
+                const SizedBox(height: 20),
+                _buildDownloadButton(filtered, byStudent),
+                _buildSyncButton(),
+                const SizedBox(height: 16),
+              ],
+            ),
           ),
         ),
       ),
-      bottomNavigationBar: embedded ? null : _buildBottomNav(context),
+      bottomNavigationBar: widget.embedded ? null : _buildBottomNav(context),
     );
   }
 
   Widget _buildHeader(BuildContext context) {
+    final avatarUrl = _teacherProfile?['avatar_url'] as String?;
+    final ImageProvider<Object> avatar = avatarUrl != null
+        ? NetworkImage(avatarUrl)
+        : const AssetImage('assets/pp_default_laki-laki.jpg');
+
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 20, 12),
       decoration: const BoxDecoration(color: AppColors.backgroundDark),
       child: Row(
         children: [
-          if (!embedded)
+          if (!widget.embedded)
             IconButton(
               icon: const Icon(Icons.arrow_back, color: Colors.white, size: 22),
               onPressed: () => Navigator.pop(context),
@@ -71,32 +253,62 @@ class GuruDaftarAsesiScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Portal Guru Pendamping', style: AppTextStyles.subtitle1.copyWith(color: Colors.white, fontSize: 14)),
+                Text(
+                  'Portal Guru Pendamping',
+                  style: AppTextStyles.subtitle1.copyWith(
+                    color: Colors.white,
+                    fontSize: 14,
+                  ),
+                ),
                 Row(
                   children: [
-                    Text('SMKN 1', style: AppTextStyles.caption.copyWith(color: Colors.white60, fontSize: 10)),
+                    Text(
+                      'Manajemen Kelas',
+                      style: AppTextStyles.caption.copyWith(
+                        color: Colors.white60,
+                        fontSize: 10,
+                      ),
+                    ),
                     const SizedBox(width: 6),
-                    const Icon(Icons.circle, color: AppColors.primaryGreen, size: 6),
+                    const Icon(
+                      Icons.circle,
+                      color: AppColors.primaryGreen,
+                      size: 6,
+                    ),
                     const SizedBox(width: 4),
-                    Text('Online / Dapodik Terhubung', style: AppTextStyles.caption.copyWith(color: AppColors.primaryGreen, fontSize: 10)),
+                    Text(
+                      'Supabase Terhubung',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.primaryGreen,
+                        fontSize: 10,
+                      ),
+                    ),
                   ],
                 ),
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.all(6),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.15),
-              shape: BoxShape.circle,
+          IconButton(
+            onPressed: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ChatBotScreen()),
+              );
+            },
+            icon: Container(
+              padding: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.15),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.chat_bubble_outline,
+                color: Colors.white,
+                size: 18,
+              ),
             ),
-            child: const Icon(Icons.chat_bubble_outline, color: Colors.white, size: 18),
           ),
-          const SizedBox(width: 8),
-          const CircleAvatar(
-            radius: 16,
-            backgroundImage: AssetImage('assets/pp_default_laki-laki.jpg'),
-          ),
+          CircleAvatar(radius: 16, backgroundImage: avatar),
         ],
       ),
     );
@@ -109,7 +321,9 @@ class GuruDaftarAsesiScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.primaryGreen.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.primaryGreen.withValues(alpha: 0.2)),
+        border: Border.all(
+          color: AppColors.primaryGreen.withValues(alpha: 0.2),
+        ),
       ),
       child: Row(
         children: [
@@ -119,15 +333,25 @@ class GuruDaftarAsesiScreen extends StatelessWidget {
               color: AppColors.primaryGreen.withValues(alpha: 0.15),
               shape: BoxShape.circle,
             ),
-            child: const Icon(Icons.sync, color: AppColors.primaryGreen, size: 18),
+            child: const Icon(
+              Icons.sync,
+              color: AppColors.primaryGreen,
+              size: 18,
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Sinkronisasi Dapodik Aktif', style: AppTextStyles.subtitle2.copyWith(fontSize: 12)),
-                Text('Terakhir diperbarui: Hari ini, 07:45 WIB', style: AppTextStyles.caption.copyWith(fontSize: 10)),
+                Text(
+                  'Sinkronisasi Kelas & Asesi Aktif',
+                  style: AppTextStyles.subtitle2.copyWith(fontSize: 12),
+                ),
+                Text(
+                  'Terakhir diperbarui: $_lastSync',
+                  style: AppTextStyles.caption.copyWith(fontSize: 10),
+                ),
               ],
             ),
           ),
@@ -137,14 +361,27 @@ class GuruDaftarAsesiScreen extends StatelessWidget {
               color: AppColors.primaryGreen,
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Text('Terkoneksi', style: AppTextStyles.caption.copyWith(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 10)),
+            child: Text(
+              'Aktif',
+              style: AppTextStyles.caption.copyWith(
+                color: Colors.white,
+                fontWeight: FontWeight.bold,
+                fontSize: 10,
+              ),
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildTeacherInfo() {
+  Widget _buildTeacherInfo(int totalStudents) {
+    final name =
+        (_teacherProfile?['nama'] as String?)?.trim().isNotEmpty == true
+        ? _teacherProfile!['nama'] as String
+        : 'Guru Penguji & Pembimbing';
+    final email = (_teacherProfile?['email'] as String?) ?? 'Akun Guru';
+
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -156,17 +393,39 @@ class GuruDaftarAsesiScreen extends StatelessWidget {
               color: AppColors.primaryGreen.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(4),
             ),
-            child: Text('Guru Penguji & Pembimbing', style: AppTextStyles.caption.copyWith(color: AppColors.primaryGreen, fontWeight: FontWeight.bold, fontSize: 10)),
+            child: Text(
+              'Guru Penguji & Pembimbing',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.primaryGreen,
+                fontWeight: FontWeight.bold,
+                fontSize: 10,
+              ),
+            ),
           ),
           const SizedBox(height: 8),
-          Text('Drs. Ahmad Fauzi, M.Pd', style: AppTextStyles.headline3.copyWith(fontSize: 18)),
-          Text('NIP. 19740512 200212 1 003 • Rekayasa', style: AppTextStyles.caption.copyWith(fontFamily: 'monospace', fontSize: 10)),
+          Text(name, style: AppTextStyles.headline3.copyWith(fontSize: 18)),
+          Text(
+            email,
+            style: AppTextStyles.caption.copyWith(
+              fontFamily: 'monospace',
+              fontSize: 10,
+            ),
+          ),
           const SizedBox(height: 8),
           Row(
             children: [
-              Text('ROMBEL AKTIF UKK ${DateTime.now().year}', style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.bold, fontSize: 10)),
+              Text(
+                'ROMBEL AKTIF UKK ${DateFormatter.currentYear}',
+                style: AppTextStyles.caption.copyWith(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 10,
+                ),
+              ),
               const SizedBox(width: 16),
-              Text('Total: 72 Siswa', style: AppTextStyles.caption.copyWith(fontSize: 10)),
+              Text(
+                'Total: $totalStudents Siswa',
+                style: AppTextStyles.caption.copyWith(fontSize: 10),
+              ),
             ],
           ),
         ],
@@ -175,24 +434,60 @@ class GuruDaftarAsesiScreen extends StatelessWidget {
   }
 
   Widget _buildRombelChips() {
+    final rombels = <String>[
+      'Semua',
+      ...{
+        ..._classes.map((c) => c['name']?.toString() ?? '').where((n) => n.isNotEmpty),
+        'XII RPL 1',
+        'XII RPL 2',
+      },
+    ];
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
           children: [
-            _buildRombelChip('XII RPL 1', '36', false),
-            const SizedBox(width: 8),
-            _buildRombelChip('XII RPL 2', '36', true),
-            const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: AppColors.backgroundLight,
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.borderLight),
+            for (int i = 0; i < rombels.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              _buildRombelChip(
+                rombels[i],
+                _selectedRombel == rombels[i],
+                () => setState(() => _selectedRombel = rombels[i]),
               ),
-              child: const Icon(Icons.more_horiz, color: AppColors.textSecondary, size: 16),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRombelChip(String label, bool isSelected, VoidCallback onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.primaryBlue : Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: isSelected ? AppColors.primaryBlue : AppColors.borderLight,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              Icons.class_,
+              color: isSelected ? Colors.white : AppColors.primaryBlue,
+              size: 14,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              label,
+              style: AppTextStyles.caption.copyWith(
+                color: isSelected ? Colors.white : AppColors.textPrimary,
+                fontWeight: FontWeight.bold,
+              ),
             ),
           ],
         ),
@@ -200,118 +495,85 @@ class GuruDaftarAsesiScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildRombelChip(String label, String count, bool isSelected) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: isSelected ? AppColors.primaryBlue : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isSelected ? AppColors.primaryBlue : AppColors.borderLight),
-      ),
+  Widget _buildSummaryStats({
+    required int total,
+    required int readyCount,
+    required int remedialCount,
+  }) {
+    final readyPct = total == 0 ? 0 : ((readyCount / total) * 100).round();
+    final remPct = total == 0 ? 0 : ((remedialCount / total) * 100).round();
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
       child: Row(
         children: [
-          const Icon(Icons.class_, color: Colors.white, size: 14),
-          const SizedBox(width: 6),
-          Text(label, style: AppTextStyles.caption.copyWith(color: isSelected ? Colors.white : AppColors.textPrimary, fontWeight: FontWeight.bold)),
-          const SizedBox(width: 6),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-            decoration: BoxDecoration(
-              color: isSelected ? Colors.white.withValues(alpha: 0.2) : AppColors.backgroundLight,
-              borderRadius: BorderRadius.circular(8),
+          Expanded(
+            child: _buildMiniStatBox(
+              Icons.check_circle,
+              AppColors.primaryGreen,
+              '$readyPct%',
+              '$readyCount',
+              'Siap UKK',
             ),
-            child: Text(count, style: AppTextStyles.caption.copyWith(color: isSelected ? Colors.white : AppColors.textSecondary, fontWeight: FontWeight.bold, fontSize: 10)),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _buildMiniStatBox(
+              Icons.warning_amber_rounded,
+              AppColors.warningOrange,
+              '$remPct%',
+              '$remedialCount',
+              'Perlu Remedial',
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: _buildMiniStatBox(
+              Icons.people,
+              AppColors.primaryBlue,
+              '$total',
+              '$total',
+              'Total Asesi',
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildSummaryStats() {
-    return Padding(
-      padding: const EdgeInsets.all(16),
-      child: Row(
+  Widget _buildMiniStatBox(
+    IconData icon,
+    Color color,
+    String topRight,
+    String value,
+    String label,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: AppColors.borderLight),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Siap UKK
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.borderLight),
+          Row(
+            children: [
+              Icon(icon, color: color, size: 16),
+              const Spacer(),
+              Text(
+                topRight,
+                style: AppTextStyles.caption.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.bold,
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.check_circle, color: AppColors.primaryGreen, size: 16),
-                      const Spacer(),
-                      Text('86%', style: AppTextStyles.caption.copyWith(color: AppColors.primaryGreen, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text('31', style: AppTextStyles.headline3.copyWith(fontSize: 22)),
-                  Text('Siap UKK', style: AppTextStyles.caption.copyWith(fontSize: 10)),
-                ],
-              ),
-            ),
+            ],
           ),
-          const SizedBox(width: 8),
-          // Perlu Remedial
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.borderLight),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.warning_amber_rounded, color: AppColors.warningOrange, size: 16),
-                      const Spacer(),
-                      Text('14%', style: AppTextStyles.caption.copyWith(color: AppColors.warningOrange, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text('5', style: AppTextStyles.headline3.copyWith(fontSize: 22)),
-                  Text('Perlu Remedial', style: AppTextStyles.caption.copyWith(fontSize: 10)),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          // Berkas Masuk
-          Expanded(
-            child: Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.borderLight),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Row(
-                    children: [
-                      const Icon(Icons.folder_open, color: AppColors.primaryBlue, size: 16),
-                      const Spacer(),
-                      Text('100%', style: AppTextStyles.caption.copyWith(color: AppColors.primaryBlue, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text('36', style: AppTextStyles.headline3.copyWith(fontSize: 22)),
-                  Text('Berkas Masuk', style: AppTextStyles.caption.copyWith(fontSize: 10)),
-                ],
-              ),
-            ),
-          ),
+          const SizedBox(height: 4),
+          Text(value, style: AppTextStyles.headline3.copyWith(fontSize: 22)),
+          Text(label, style: AppTextStyles.caption.copyWith(fontSize: 10)),
         ],
       ),
     );
@@ -327,10 +589,12 @@ class GuruDaftarAsesiScreen extends StatelessWidget {
           borderRadius: BorderRadius.circular(10),
           border: Border.all(color: AppColors.borderLight),
         ),
-        child: const TextField(
-          decoration: InputDecoration(
+        child: TextField(
+          controller: _searchController,
+          onChanged: (_) => setState(() {}),
+          decoration: const InputDecoration(
             icon: Icon(Icons.search, color: AppColors.textSecondary, size: 20),
-            hintText: 'Cari siswa, NISN, atau modul...',
+            hintText: 'Cari siswa, NISN, atau email...',
             hintStyle: TextStyle(color: AppColors.textSecondary, fontSize: 13),
             border: InputBorder.none,
             isDense: true,
@@ -341,134 +605,137 @@ class GuruDaftarAsesiScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildFilterTabs() {
+  Widget _buildFilterTabs({
+    required int total,
+    required int readyCount,
+    required int remedialCount,
+  }) {
+    final labels = [
+      'Semua ($total)',
+      'Siap UKK ($readyCount)',
+      'Perlu Remedial ($remedialCount)',
+    ];
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
       child: SingleChildScrollView(
         scrollDirection: Axis.horizontal,
         child: Row(
           children: [
-            _buildFilterChip('Semua (36)', true),
-            const SizedBox(width: 8),
-            _buildFilterChip('Siap UKK (31)', false),
-            const SizedBox(width: 8),
-            _buildFilterChip('Perlu Remedial (5)', false),
-            const SizedBox(width: 8),
-            _buildFilterChip('P...', false),
+            for (int i = 0; i < labels.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              GestureDetector(
+                onTap: () => setState(() => _selectedStatusFilter = i),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _selectedStatusFilter == i
+                        ? AppColors.primaryBlue
+                        : Colors.white,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: _selectedStatusFilter == i
+                          ? AppColors.primaryBlue
+                          : AppColors.borderLight,
+                    ),
+                  ),
+                  child: Text(
+                    labels[i],
+                    style: AppTextStyles.caption.copyWith(
+                      color: _selectedStatusFilter == i
+                          ? Colors.white
+                          : AppColors.textPrimary,
+                      fontWeight: _selectedStatusFilter == i
+                          ? FontWeight.bold
+                          : FontWeight.normal,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ],
         ),
       ),
     );
   }
 
-  Widget _buildFilterChip(String text, bool isSelected) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: isSelected ? AppColors.primaryBlue : Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: isSelected ? AppColors.primaryBlue : AppColors.borderLight),
-      ),
-      child: Text(text, style: AppTextStyles.caption.copyWith(color: isSelected ? Colors.white : AppColors.textPrimary, fontWeight: isSelected ? FontWeight.bold : FontWeight.normal)),
-    );
-  }
-
-  Widget _buildListHeader() {
+  Widget _buildListHeader(int count) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Row(
         children: [
-          Text('Daftar Asesi\nBinaan', style: AppTextStyles.subtitle1.copyWith(fontSize: 14, height: 1.3)),
-          const SizedBox(width: 12),
+          Text(
+            'Daftar Asesi Binaan',
+            style: AppTextStyles.subtitle1.copyWith(fontSize: 14),
+          ),
+          const SizedBox(width: 10),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
             decoration: BoxDecoration(
               color: AppColors.primaryBlue.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: Text('3\nSiswa', style: AppTextStyles.caption.copyWith(color: AppColors.primaryBlue, fontWeight: FontWeight.bold, fontSize: 9, height: 1.3)),
+            child: Text(
+              '$count Siswa',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.primaryBlue,
+                fontWeight: FontWeight.bold,
+                fontSize: 10,
+              ),
+            ),
           ),
           const Spacer(),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text('Urutan:', style: AppTextStyles.caption.copyWith(fontSize: 10)),
-              Row(
-                children: [
-                  Text('Nilai\nTertinggi', style: AppTextStyles.caption.copyWith(fontWeight: FontWeight.bold, fontSize: 10, height: 1.2)),
-                  const Icon(Icons.keyboard_arrow_down, color: AppColors.textSecondary, size: 16),
-                ],
-              ),
-            ],
+          GestureDetector(
+            onTap: () => setState(() => _sortByScoreDesc = !_sortByScoreDesc),
+            child: Row(
+              children: [
+                Text(
+                  _sortByScoreDesc ? 'Nilai Tertinggi' : 'Nama A-Z',
+                  style: AppTextStyles.caption.copyWith(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 11,
+                  ),
+                ),
+                const Icon(
+                  Icons.swap_vert,
+                  color: AppColors.primaryBlue,
+                  size: 16,
+                ),
+              ],
+            ),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildStudentCard1() {
-    return _buildAsesiCard(
-      name: 'Siti Nurhaliza',
-      nisn: '0067341892',
-      kelas: 'XII RPL 2',
-      score: '94',
-      status: 'Sangat Siap',
-      statusColor: AppColors.primaryGreen,
-      portfolio: 'Portofolio: Full-stack ERP (Laravel & Vue)',
-      portfolioColor: AppColors.primaryBlue,
-      detail: 'Semua 12 Unit SKKNI Tuntas',
-      actionText: 'Detail Progres >',
-      isTop: true,
-      topLabel: '☆ Top 5%',
-    );
-  }
+  Widget _buildStudentCard(
+    Map<String, dynamic> student,
+    List<Map<String, dynamic>> results,
+  ) {
+    final name = (student['nama'] as String?)?.trim().isNotEmpty == true
+        ? student['nama'] as String
+        : (student['email'] as String? ?? 'Siswa');
+    final nisn = (student['nisn'] as String?) ?? '-';
+    final kelas = (student['class_name'] as String?) ?? 'XII RPL 1';
+    final latest = results.isNotEmpty ? results.first : null;
+    final score = latest == null
+        ? '-'
+        : '${(latest['score'] as num?)?.toInt() ?? 0}';
+    final passed = latest != null && ((latest['score'] as num?)?.toInt() ?? 0) >= 75;
+    final status = latest == null
+        ? 'Belum Ujian'
+        : passed
+        ? 'Siap UKK'
+        : 'Pantauan Khusus';
+    final statusColor = latest == null
+        ? AppColors.textSecondary
+        : passed
+        ? AppColors.primaryGreen
+        : AppColors.warningOrange;
 
-  Widget _buildStudentCard2() {
-    return _buildAsesiCard(
-      name: 'Budi Santoso',
-      nisn: '0068492019',
-      kelas: 'XII RPL 2',
-      score: '88',
-      status: 'Siap UKK',
-      statusColor: AppColors.primaryGreen,
-      portfolio: 'GitHub REST API: Verified Repository',
-      portfolioColor: AppColors.backgroundDark,
-      detail: '11 dari 12 Unit Terverifikasi',
-      actionText: 'Detail Progres >',
-    );
-  }
-
-  Widget _buildStudentCard3() {
-    return _buildAsesiCard(
-      name: 'Dimas Prasetyo',
-      nisn: '0068331190',
-      kelas: 'XII RPL 2',
-      score: '72',
-      status: 'Pantauan Khusus',
-      statusColor: AppColors.warningOrange,
-      portfolio: 'Portofolio Dokumen UKK & Swagger belum diserahkan',
-      portfolioColor: AppColors.warningOrange,
-      detail: null,
-      actionText: 'Detail Progres >',
-      showReminder: true,
-    );
-  }
-
-  Widget _buildAsesiCard({
-    required String name,
-    required String nisn,
-    required String kelas,
-    required String score,
-    required String status,
-    required Color statusColor,
-    required String portfolio,
-    required Color portfolioColor,
-    required String? detail,
-    required String actionText,
-    bool isTop = false,
-    String? topLabel,
-    bool showReminder = false,
-  }) {
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(16),
@@ -483,34 +750,27 @@ class GuruDaftarAsesiScreen extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              CircleAvatar(
+              const CircleAvatar(
                 radius: 22,
-                backgroundColor: AppColors.primaryBlue.withValues(alpha: 0.1),
-                backgroundImage: const AssetImage('assets/pp_default_laki-laki.jpg'),
+                backgroundImage: AssetImage('assets/pp_default_laki-laki.jpg'),
               ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Flexible(child: Text(name, style: AppTextStyles.subtitle1.copyWith(fontSize: 14))),
-                        if (isTop && topLabel != null) ...[
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: AppColors.warningOrange,
-                              borderRadius: BorderRadius.circular(4),
-                            ),
-                            child: Text(topLabel, style: AppTextStyles.caption.copyWith(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 9)),
-                          ),
-                        ],
-                      ],
+                    Text(
+                      name,
+                      style: AppTextStyles.subtitle1.copyWith(fontSize: 14),
                     ),
                     const SizedBox(height: 2),
-                    Text('NISN:\n$nisn', style: AppTextStyles.caption.copyWith(fontFamily: 'monospace', fontSize: 10, height: 1.3)),
+                    Text(
+                      'NISN: $nisn',
+                      style: AppTextStyles.caption.copyWith(
+                        fontFamily: 'monospace',
+                        fontSize: 10,
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -518,95 +778,71 @@ class GuruDaftarAsesiScreen extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: AppColors.primaryBlue,
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: Text(kelas, style: AppTextStyles.caption.copyWith(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 10)),
-                  ),
-                  const SizedBox(height: 6),
-                  RichText(
-                    text: TextSpan(
-                      text: score,
-                      style: AppTextStyles.headline3.copyWith(fontSize: 22),
-                      children: [
-                        TextSpan(text: '/100', style: AppTextStyles.caption.copyWith(fontSize: 10)),
-                      ],
+                    child: Text(
+                      kelas,
+                      style: AppTextStyles.caption.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                      ),
                     ),
                   ),
+                  const SizedBox(height: 6),
+                  Text(
+                    score == '-' ? '-' : '$score/100',
+                    style: AppTextStyles.headline3.copyWith(fontSize: 18),
+                  ),
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 2,
+                    ),
                     decoration: BoxDecoration(
                       color: statusColor.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: Text(status, style: AppTextStyles.caption.copyWith(color: statusColor, fontWeight: FontWeight.bold, fontSize: 9)),
+                    child: Text(
+                      status,
+                      style: AppTextStyles.caption.copyWith(
+                        color: statusColor,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 9,
+                      ),
+                    ),
                   ),
                 ],
               ),
             ],
           ),
           const SizedBox(height: 12),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(
-              color: portfolioColor.withValues(alpha: 0.08),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Row(
-              children: [
-                Icon(showReminder ? Icons.warning_amber_rounded : Icons.code, color: portfolioColor, size: 14),
-                const SizedBox(width: 6),
-                Expanded(child: Text(portfolio, style: AppTextStyles.caption.copyWith(color: portfolioColor, fontSize: 10))),
-              ],
-            ),
-          ),
-          if (detail != null) ...[
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                const Icon(Icons.check_circle_outline, color: AppColors.primaryGreen, size: 14),
-                const SizedBox(width: 6),
-                Text(detail, style: AppTextStyles.caption.copyWith(fontSize: 10)),
-              ],
-            ),
-          ],
-          const SizedBox(height: 10),
           Row(
             children: [
-              if (showReminder)
-                Expanded(
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryBlue.withValues(alpha: 0.1),
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.send, color: AppColors.primaryBlue, size: 14),
-                        const SizedBox(width: 6),
-                        Text('Kirim Pengingat', style: AppTextStyles.caption.copyWith(color: AppColors.primaryBlue, fontWeight: FontWeight.bold)),
-                      ],
-                    ),
-                  ),
-                ),
-              if (showReminder) const SizedBox(width: 10),
               Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    color: AppColors.backgroundLight,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: AppColors.borderLight),
+                child: OutlinedButton.icon(
+                  onPressed: () => _showAssignTaskDialog(student),
+                  icon: const Icon(Icons.assignment_add, size: 15),
+                  label: const Text('Beri Tugas', style: TextStyle(fontSize: 11)),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: ElevatedButton(
+                  onPressed: () => _showStudentProgressDialog(name, results),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primaryBlue,
+                    foregroundColor: Colors.white,
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(actionText, style: AppTextStyles.caption.copyWith(color: AppColors.primaryBlue, fontWeight: FontWeight.bold)),
-                    ],
+                  child: const Text(
+                    'Detail Progres >',
+                    style: TextStyle(fontSize: 11),
                   ),
                 ),
               ),
@@ -617,21 +853,143 @@ class GuruDaftarAsesiScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildDownloadButton() {
+  Future<void> _showAssignTaskDialog(Map<String, dynamic> student) async {
+    final controller = TextEditingController(text: 'Latihan Pendalaman UKK');
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Kirim Tugas ke ${student['nama'] ?? 'Siswa'}'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(labelText: 'Judul Tugas'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              try {
+                await BackendConfig().assignTaskToStudent(
+                  studentId: student['id'].toString(),
+                  title: controller.text,
+                );
+                if (ctx.mounted) Navigator.pop(ctx);
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Tugas berhasil dikirim.'),
+                    backgroundColor: AppColors.primaryGreen,
+                  ),
+                );
+              } catch (error) {
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Gagal mengirim tugas: $error'),
+                    backgroundColor: AppColors.errorRed,
+                  ),
+                );
+              }
+            },
+            child: const Text('Kirim'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+  }
+
+  void _showStudentProgressDialog(
+    String name,
+    List<Map<String, dynamic>> results,
+  ) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: Text('Riwayat CBT — $name'),
+        content: results.isEmpty
+            ? const Text('Siswa ini belum memiliki hasil ujian tersimpan.')
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  for (final r in results.take(5))
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text(
+                        '• ${r['package_title'] ?? 'Simulasi'}: ${r['score'] ?? 0}/100',
+                        style: AppTextStyles.caption,
+                      ),
+                    ),
+                ],
+              ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDownloadButton(
+    List<Map<String, dynamic>> students,
+    Map<String, List<Map<String, dynamic>>> byStudent,
+  ) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: SizedBox(
         width: double.infinity,
         child: ElevatedButton.icon(
-          onPressed: () {},
+          onPressed: () {
+            final lines = [
+              'Nama,NISN,Kelas,Skor Terakhir',
+              for (final s in students)
+                '${s['nama'] ?? '-'},${s['nisn'] ?? '-'},${s['class_name'] ?? 'XII RPL 1'},${_latestScoreFor(s['id'].toString(), byStudent) < 0 ? '-' : _latestScoreFor(s['id'].toString(), byStudent)}',
+            ].join('\n');
+            showDialog<void>(
+              context: context,
+              builder: (ctx) => AlertDialog(
+                title: const Text('Rekap Kesiapan (CSV)'),
+                content: SingleChildScrollView(child: SelectableText(lines)),
+                actions: [
+                  TextButton(
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: lines));
+                      Navigator.pop(ctx);
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Rekap CSV disalin ke clipboard.'),
+                          backgroundColor: AppColors.primaryGreen,
+                        ),
+                      );
+                    },
+                    child: const Text('Salin CSV'),
+                  ),
+                  TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Tutup'),
+                  ),
+                ],
+              ),
+            );
+          },
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.primaryBlue,
             foregroundColor: Colors.white,
             padding: const EdgeInsets.symmetric(vertical: 14),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
           ),
           icon: const Icon(Icons.download, size: 18),
-          label: const Text('Unduh Rekap Absensi & Kesiapan\n(Excel/PDF)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13), textAlign: TextAlign.center),
+          label: const Text(
+            'Ekspor Rekap Kesiapan (CSV)',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+          ),
         ),
       ),
     );
@@ -643,15 +1001,20 @@ class GuruDaftarAsesiScreen extends StatelessWidget {
       child: SizedBox(
         width: double.infinity,
         child: OutlinedButton.icon(
-          onPressed: () {},
+          onPressed: () => _loadData(showFeedback: true),
           style: OutlinedButton.styleFrom(
             foregroundColor: AppColors.textPrimary,
             padding: const EdgeInsets.symmetric(vertical: 12),
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
             side: const BorderSide(color: AppColors.borderLight),
           ),
           icon: const Icon(Icons.sync, size: 16),
-          label: const Text('Sinkronkan Daftar Siswa dari Dapodik', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12)),
+          label: const Text(
+            'Sinkronkan Daftar Siswa dari Supabase',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+          ),
         ),
       ),
     );
@@ -663,48 +1026,41 @@ class GuruDaftarAsesiScreen extends StatelessWidget {
         color: Colors.white,
         border: Border(top: BorderSide(color: AppColors.borderLight, width: 1)),
       ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            color: AppColors.primaryBlue.withValues(alpha: 0.05),
-            child: Row(
-              children: [
-                const Icon(Icons.info_outline, color: AppColors.primaryBlue, size: 14),
-                const SizedBox(width: 6),
-                Text('Menampilkan data kelas XII RPL 2', style: AppTextStyles.caption.copyWith(color: AppColors.primaryBlue, fontSize: 10)),
-              ],
-            ),
+      child: BottomNavigationBar(
+        currentIndex: 0,
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: Colors.white,
+        elevation: 0,
+        selectedItemColor: AppColors.primaryBlue,
+        unselectedItemColor: AppColors.textSecondary,
+        selectedLabelStyle: AppTextStyles.caption.copyWith(
+          fontWeight: FontWeight.bold,
+          fontSize: 10,
+        ),
+        unselectedLabelStyle: AppTextStyles.caption.copyWith(fontSize: 10),
+        onTap: (index) {
+          if (index == 1) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const GuruBankSoalScreen()),
+            );
+          } else if (index == 2) {
+            Navigator.pushReplacement(
+              context,
+              MaterialPageRoute(builder: (_) => const GuruDashboardScreen()),
+            );
+          }
+        },
+        items: const [
+          BottomNavigationBarItem(icon: Icon(Icons.class_), label: 'Kelas'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.storage),
+            label: 'Bank Soal',
           ),
-          BottomNavigationBar(
-            currentIndex: 0,
-            type: BottomNavigationBarType.fixed,
-            backgroundColor: Colors.white,
-            elevation: 0,
-            selectedItemColor: AppColors.primaryBlue,
-            unselectedItemColor: AppColors.textSecondary,
-            selectedLabelStyle: AppTextStyles.caption.copyWith(fontWeight: FontWeight.bold, fontSize: 10),
-            unselectedLabelStyle: AppTextStyles.caption.copyWith(fontSize: 10),
-            onTap: (index) {
-              if (index == 1) {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (_) => const GuruBankSoalScreen()),
-                );
-              } else if (index == 2) {
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (_) => const GuruDashboardScreen()),
-                );
-              }
-            },
-            items: const [
-              BottomNavigationBarItem(icon: Icon(Icons.class_), label: 'Kelas'),
-              BottomNavigationBarItem(icon: Icon(Icons.storage), label: 'Bank Soal'),
-              BottomNavigationBarItem(icon: Icon(Icons.monitor), label: 'Pantauan'),
-              BottomNavigationBarItem(icon: Icon(Icons.settings), label: 'Pengaturan'),
-            ],
+          BottomNavigationBarItem(icon: Icon(Icons.monitor), label: 'Pantauan'),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.settings),
+            label: 'Pengaturan',
           ),
         ],
       ),
