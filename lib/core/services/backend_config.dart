@@ -138,6 +138,7 @@ class BackendConfig {
   Future<Map<String, dynamic>> updateProfile({
     required String nama,
     String? nisn,
+    String? major,
   }) async {
     final trimmedNama = nama.trim();
     if (trimmedNama.isEmpty) {
@@ -149,12 +150,16 @@ class BackendConfig {
         !RegExp(r'^\d{10}$').hasMatch(trimmedNisn)) {
       throw ArgumentError('NISN harus berupa 10 digit angka.');
     }
+    final normalizedMajor = major == null || major.trim().isEmpty
+        ? null
+        : (major.trim().toUpperCase() == 'TKJ' ? 'TKJ' : 'RPL');
 
     final current = await getCurrentProfile();
     final updatedLocal = <String, dynamic>{
       ...?current,
       'nama': trimmedNama,
       if (trimmedNisn != null && trimmedNisn.isNotEmpty) 'nisn': trimmedNisn,
+      if (normalizedMajor != null) 'major': normalizedMajor,
     };
     await _offlineSync.cacheProfile(updatedLocal);
 
@@ -168,6 +173,7 @@ class BackendConfig {
         final payload = <String, dynamic>{
           'nama': trimmedNama,
           if (trimmedNisn != null && trimmedNisn.isNotEmpty) 'nisn': trimmedNisn,
+          if (normalizedMajor != null) 'major': normalizedMajor,
         };
         await client.from('users').update(payload).eq('id', profileId);
         await _offlineSync.setLastSyncNow();
@@ -179,6 +185,7 @@ class BackendConfig {
         payload: {
           'nama': trimmedNama,
           if (trimmedNisn != null && trimmedNisn.isNotEmpty) 'nisn': trimmedNisn,
+          if (normalizedMajor != null) 'major': normalizedMajor,
         },
       );
     }

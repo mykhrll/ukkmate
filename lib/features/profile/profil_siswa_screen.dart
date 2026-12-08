@@ -14,6 +14,7 @@ class _ProfilSiswaScreenState extends State<ProfilSiswaScreen> {
   final TextEditingController _namaController = TextEditingController();
   final TextEditingController _nisnController = TextEditingController();
   Map<String, dynamic>? _profile;
+  String? _selectedMajor;
   bool _isLoading = true;
   bool _isSaving = false;
 
@@ -39,6 +40,8 @@ class _ProfilSiswaScreenState extends State<ProfilSiswaScreen> {
         _profile = profile;
         _namaController.text = (profile?['nama'] as String?) ?? '';
         _nisnController.text = (profile?['nisn'] as String?) ?? '';
+        final major = (profile?['major'] as String?)?.trim().toUpperCase();
+        _selectedMajor = (major == 'RPL' || major == 'TKJ') ? major : null;
       });
       if (showFeedback) {
         _showMessage(
@@ -61,6 +64,7 @@ class _ProfilSiswaScreenState extends State<ProfilSiswaScreen> {
       final updated = await BackendConfig().updateProfile(
         nama: _namaController.text,
         nisn: _nisnController.text,
+        major: _selectedMajor,
       );
       if (!mounted) return;
       setState(() => _profile = updated);
@@ -352,6 +356,53 @@ class _ProfilSiswaScreenState extends State<ProfilSiswaScreen> {
                   borderRadius: BorderRadius.circular(10),
                 ),
               ),
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Kompetensi Keahlian',
+              style: AppTextStyles.caption.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                for (final major in const ['RPL', 'TKJ']) ...[
+                  if (major == 'TKJ') const SizedBox(width: 10),
+                  Expanded(
+                    child: ChoiceChip(
+                      label: Center(
+                        child: Text(
+                          major == 'RPL'
+                              ? 'RPL (Perangkat Lunak)'
+                              : 'TKJ (Jaringan)',
+                        ),
+                      ),
+                      selected: _selectedMajor == major,
+                      onSelected: (_) =>
+                          setState(() => _selectedMajor = major),
+                      selectedColor: AppColors.primaryBlue,
+                      backgroundColor: Colors.white,
+                      showCheckmark: false,
+                      labelStyle: TextStyle(
+                        color: _selectedMajor == major
+                            ? Colors.white
+                            : AppColors.textPrimary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        side: BorderSide(
+                          color: _selectedMajor == major
+                              ? AppColors.primaryBlue
+                              : AppColors.borderLight,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ],
         ),
