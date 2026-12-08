@@ -27,6 +27,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isSubmitting = false;
   bool _waitingForOAuth = false;
   bool _didNavigate = false;
+  String _selectedMajor = 'RPL';
   StreamSubscription? _authSubscription;
 
   final TextEditingController _nisnController = TextEditingController();
@@ -148,11 +149,16 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _handleLogin() async {
-    final email = _loginIdController.text.trim();
+    final identifier = _loginIdController.text.trim();
     final password = _loginPasswordController.text;
-    if (!email.contains('@')) {
+    final isEmail = identifier.contains('@');
+    final isNisnOrNip =
+        RegExp(r'^\d{10}$').hasMatch(identifier) ||
+        RegExp(r'^\d{18}$').hasMatch(identifier);
+
+    if (!isEmail && !isNisnOrNip) {
       _showAuthMessage(
-        'Masukkan email akun yang terdaftar. NISN/NIP belum bisa dipakai sebagai login.',
+        'Masukkan Email, 10 digit NISN Siswa, atau 18 digit NIP Guru yang terdaftar.',
       );
       return;
     }
@@ -164,7 +170,7 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isSubmitting = true);
     try {
       final role = await BackendConfig().signInWithEmail(
-        email: email,
+        email: identifier,
         password: password,
       );
       await _openForCurrentUser(role: role);
@@ -207,6 +213,7 @@ class _LoginScreenState extends State<LoginScreen> {
         email: email,
         password: password,
         confirmPassword: confirm,
+        major: _selectedMajor,
       );
       if (!mounted) return;
       if (hasSession) {
@@ -1215,6 +1222,47 @@ class _LoginScreenState extends State<LoginScreen> {
           Text(
             'Pastikan 10 digit NISN terdaftar aktif di Dapodik Kemendikbudristek.',
             style: AppTextStyles.caption,
+          ),
+          const SizedBox(height: 16),
+          Text('Kompetensi Keahlian *', style: AppTextStyles.subtitle2),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (final major in const ['RPL', 'TKJ']) ...[
+                if (major == 'TKJ') const SizedBox(width: 10),
+                Expanded(
+                  child: ChoiceChip(
+                    label: Center(
+                      child: Text(
+                        major == 'RPL'
+                            ? 'RPL (Perangkat Lunak)'
+                            : 'TKJ (Jaringan)',
+                      ),
+                    ),
+                    selected: _selectedMajor == major,
+                    onSelected: (_) => setState(() => _selectedMajor = major),
+                    selectedColor: AppColors.primaryBlue,
+                    backgroundColor: Colors.white,
+                    showCheckmark: false,
+                    labelStyle: TextStyle(
+                      color: _selectedMajor == major
+                          ? Colors.white
+                          : AppColors.textPrimary,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      side: BorderSide(
+                        color: _selectedMajor == major
+                            ? AppColors.primaryBlue
+                            : AppColors.borderLight,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
           ),
           const SizedBox(height: 20),
 

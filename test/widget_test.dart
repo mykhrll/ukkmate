@@ -320,4 +320,38 @@ void main() {
       expect(queue.any((item) => item['type'] == 'record_attendance'), true);
     },
   );
+
+  testWidgets(
+    'Fase 4 Minggu ke-9: Jurusan siswa TKJ/RPL mengunci katalog bank soal & validasi login NIP/NISN',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await OfflineSyncService().cacheProfile({
+        'id': 'stu-tkj-1',
+        'nama': 'Andi TKJ',
+        'role': 'siswa',
+        'major': 'TKJ',
+      });
+
+      final lockedMajor = await BackendConfig().getLockedStudentMajor();
+      expect(lockedMajor, 'TKJ');
+
+      await tester.pumpWidget(const MaterialApp(home: LatihanScreen()));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Jurusan Terkunci: TKJ'), findsOneWidget);
+      expect(
+        find.text('Paket C: Administrasi Server & Jaringan TKJ'),
+        findsOneWidget,
+      );
+      expect(find.text('Paket A: Pemrograman Web & REST API'), findsNothing);
+
+      expect(
+        () => BackendConfig().signInWithEmail(
+          email: '198501012010011001',
+          password: 'password123',
+        ),
+        throwsStateError,
+      );
+    },
+  );
 }

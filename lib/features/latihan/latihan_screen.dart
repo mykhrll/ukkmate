@@ -19,6 +19,7 @@ class _LatihanScreenState extends State<LatihanScreen> {
   List<Map<String, dynamic>> _results = const [];
   final Set<String> _cachedIds = {};
   Map<String, dynamic>? _profile;
+  String? _lockedMajor;
   String _searchQuery = '';
   int _selectedChip = 0; // 0: Semua, 1: RPL, 2: TKJ
   int _selectedSegment = 0; // 0: Semua, 1: Tersedia Offline, 2: Selesai
@@ -42,6 +43,7 @@ class _LatihanScreenState extends State<LatihanScreen> {
       final packages = await BackendConfig().fetchExamPackages();
       final results = await BackendConfig().fetchExamResults();
       final profile = await BackendConfig().getCurrentProfile();
+      final lockedMajor = await BackendConfig().getLockedStudentMajor();
       final cachedSet = <String>{};
       for (final pkg in packages) {
         final id = pkg['id']?.toString() ?? '';
@@ -56,6 +58,9 @@ class _LatihanScreenState extends State<LatihanScreen> {
         _packages = packages;
         _results = results;
         _profile = profile;
+        _lockedMajor = lockedMajor;
+        if (lockedMajor == 'RPL') _selectedChip = 1;
+        if (lockedMajor == 'TKJ') _selectedChip = 2;
         _cachedIds
           ..clear()
           ..addAll(cachedSet);
@@ -192,10 +197,14 @@ class _LatihanScreenState extends State<LatihanScreen> {
       final isOffline = _cachedIds.contains(id);
       final isCompleted = completedTitles.contains(title);
 
-      final matchesChip = switch (_selectedChip) {
-        1 => !isTkj,
-        2 => isTkj,
-        _ => true,
+      final matchesChip = switch (_lockedMajor) {
+        'RPL' => !isTkj,
+        'TKJ' => isTkj,
+        _ => switch (_selectedChip) {
+          1 => !isTkj,
+          2 => isTkj,
+          _ => true,
+        },
       };
       final matchesSegment = switch (_selectedSegment) {
         1 => isOffline,
@@ -528,6 +537,34 @@ class _LatihanScreenState extends State<LatihanScreen> {
   }
 
   Widget _buildFilterChips() {
+    if (_lockedMajor != null) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.infoBlueBg,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.lock_outline,
+              size: 14,
+              color: AppColors.infoBlueText,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'Jurusan Terkunci: $_lockedMajor',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.infoBlueText,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
     const labels = ['Semua Jurusan', 'RPL', 'TKJ'];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,

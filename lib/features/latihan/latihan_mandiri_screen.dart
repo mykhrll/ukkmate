@@ -15,6 +15,7 @@ class LatihanMandiriScreen extends StatefulWidget {
 
 class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
   int _selectedCategoryIndex = 0;
+  String? _lockedMajor;
   List<Map<String, dynamic>> _packages = UkkQuestionBank.defaultPackages;
   List<Map<String, dynamic>> _results = const [];
 
@@ -36,10 +37,12 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
     try {
       final packages = await BackendConfig().fetchExamPackages();
       final results = await BackendConfig().fetchExamResults();
+      final lockedMajor = await BackendConfig().getLockedStudentMajor();
       if (!mounted) return;
       setState(() {
         _packages = packages;
         _results = results;
+        _lockedMajor = lockedMajor;
       });
     } catch (_) {}
   }
@@ -557,9 +560,15 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
       };
     }).toList();
 
-    final filtered = _selectedCategoryIndex == 0
+    final majorFiltered = _lockedMajor == null
         ? mappedPackages
         : mappedPackages
+              .where((p) => p['tag'] == _lockedMajor)
+              .toList();
+
+    final filtered = _selectedCategoryIndex == 0
+        ? majorFiltered
+        : majorFiltered
               .where((p) => p['category'] == _categories[_selectedCategoryIndex])
               .toList();
 

@@ -73,6 +73,7 @@ class BackendConfig {
   Future<Map<String, dynamic>?> getCurrentProfile({
     String? nisn,
     String? nama,
+    String? major,
   }) async {
     final user = currentUser;
     if (user == null) {
@@ -94,6 +95,7 @@ class BackendConfig {
               'email': user.email,
               'nama': nama ?? user.displayName ?? '',
               if (nisn != null) 'nisn': nisn,
+              if (major != null) 'major': major,
             })
             .select()
             .single();
@@ -104,6 +106,7 @@ class BackendConfig {
           updates['email'] = user.email;
         }
         if (nama != null && profile['nama'] != nama) updates['nama'] = nama;
+        if (major != null && profile['major'] != major) updates['major'] = major;
         if (updates.isNotEmpty) {
           await client.from('users').update(updates).eq('id', profile['id']);
           profile = {...profile, ...updates};
@@ -175,12 +178,39 @@ class BackendConfig {
     return updatedLocal;
   }
 
+  Future<String?> resolveLoginEmail(String identifier) async {
+    final trimmed = identifier.trim();
+    if (trimmed.contains('@')) return trimmed;
+    if (!_initialized) return null;
+
+    final resolved = await client.rpc(
+      'resolve_login_email',
+      params: {'p_identifier': trimmed},
+    );
+    if (resolved is String && resolved.trim().isNotEmpty) {
+      return resolved.trim();
+    }
+    return null;
+  }
+
   Future<String> signInWithEmail({
     required String email,
     required String password,
   }) async {
+    final trimmed = email.trim();
+    final resolvedEmail = trimmed.contains('@')
+        ? trimmed
+        : await resolveLoginEmail(trimmed);
+    if (resolvedEmail == null || resolvedEmail.isEmpty) {
+      throw StateError(
+        RegExp(r'^\d{18}$').hasMatch(trimmed)
+            ? 'NIP guru belum terdaftar atau belum ditautkan oleh admin di Supabase.'
+            : 'NISN siswa belum terdaftar atau belum memiliki akun.',
+      );
+    }
+
     await _firebaseAuth.signInWithEmailAndPassword(
-      email: email,
+      email: resolvedEmail,
       password: password,
     );
     final profile = await getCurrentProfile();
@@ -192,12 +222,23 @@ class BackendConfig {
     return profile['role'] as String? ?? 'siswa';
   }
 
+  Future<String?> getLockedStudentMajor() async {
+    final profile = await _offlineSync.getCachedProfile();
+    if (profile == null) return null;
+    final role = (profile['role'] as String? ?? 'siswa').toLowerCase();
+    if (role == 'guru' || role == 'admin') return null;
+    final major = (profile['major'] as String? ?? '').trim().toUpperCase();
+    if (major == 'RPL' || major == 'TKJ') return major;
+    return null;
+  }
+
   Future<bool> registerUser({
     required String nisn,
     required String nama,
     required String email,
     required String password,
     required String confirmPassword,
+    String major = 'RPL',
   }) async {
     if (password != confirmPassword) {
       throw ArgumentError('Konfirmasi kata sandi tidak cocok.');
@@ -205,13 +246,18 @@ class BackendConfig {
     if (password.length < 8) {
       throw ArgumentError('Kata sandi minimal 8 karakter.');
     }
+    final normalizedMajor = major.trim().toUpperCase() == 'TKJ' ? 'TKJ' : 'RPL';
 
     final response = await _firebaseAuth.createUserWithEmailAndPassword(
       email: email,
       password: password,
     );
     await response.user?.updateDisplayName(nama);
-    await getCurrentProfile(nisn: nisn, nama: nama);
+    await getCurrentProfile(
+      nisn: nisn,
+      nama: nama,
+      major: normalizedMajor,
+    );
     return response.user != null;
   }
 
@@ -601,6 +647,13 @@ class BackendConfig {
                 : '$syncedCount antrean berhasil disinkronkan.')
           : '$syncedCount berhasil, ${remaining.length} antrean masih tertunda.',
     );
+  }
+
+  Future<SyncExecutionResult?> runAutoSyncIfNeeded() async {
+    if (!_initialized || currentUser == null) return null;
+    final pending = await _offlineSync.getPendingQueue();
+    if (pending.isEmpty) return null;
+    return syncPendingOperations();
   }
 
   Future<String> createStorageDownloadUrl({

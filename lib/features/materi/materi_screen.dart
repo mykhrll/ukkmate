@@ -16,11 +16,19 @@ class _MateriScreenState extends State<MateriScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   String _selectedCategory = 'Semua';
+  String? _lockedMajor;
 
   @override
   void initState() {
     super.initState();
     _materialsFuture = BackendConfig().fetchMaterials();
+    _loadLockedMajor();
+  }
+
+  Future<void> _loadLockedMajor() async {
+    final major = await BackendConfig().getLockedStudentMajor();
+    if (!mounted || major == null) return;
+    setState(() => _lockedMajor = major);
   }
 
   @override
@@ -98,6 +106,15 @@ class _MateriScreenState extends State<MateriScreen> {
                         .toLowerCase();
                     final category =
                         (material['category'] as String? ?? 'Umum');
+                    final lowerCat = category.toLowerCase();
+                    final isTkj =
+                        lowerCat.contains('jaringan') ||
+                        lowerCat.contains('tkj');
+                    final matchesMajor = switch (_lockedMajor) {
+                      'RPL' => !isTkj,
+                      'TKJ' => isTkj,
+                      _ => true,
+                    };
                     final matchesCategory =
                         _selectedCategory == 'Semua' ||
                         category.toLowerCase().contains(
@@ -108,7 +125,7 @@ class _MateriScreenState extends State<MateriScreen> {
                         title.contains(query) ||
                         content.contains(query) ||
                         category.toLowerCase().contains(query);
-                    return matchesCategory && matchesQuery;
+                    return matchesMajor && matchesCategory && matchesQuery;
                   }).toList();
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
