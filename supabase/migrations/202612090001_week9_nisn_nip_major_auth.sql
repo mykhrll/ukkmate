@@ -37,7 +37,7 @@ grant execute on function public.resolve_login_email(text)
 --   'guru',
 --   'RPL'
 -- )
--- on conflict (firebase_uid) do update
+-- on conflict (firebase_uid) where firebase_uid is not null do update
 -- set nip = excluded.nip,
 --     role = 'guru',
 --     nama = excluded.nama,
