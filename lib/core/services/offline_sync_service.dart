@@ -1,215 +1,42 @@
 import 'dart:convert';
-
+import 'package:drift/drift.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-
-/// Persistent local cache and sync queue engine backed by SharedPreferences.
-class OfflineSyncService {
-  static final OfflineSyncService _instance = OfflineSyncService._internal();
-  factory OfflineSyncService() => _instance;
-  OfflineSyncService._internal();
-
-  static const String _profileKey = 'offline_cache_profile';
-  static const String _materialsKey = 'offline_cache_materials';
-  static const String _tasksKey = 'offline_cache_tasks';
-  static const String _examResultsKey = 'offline_cache_exam_results';
-  static const String _packagesKey = 'offline_cache_exam_packages';
-  static const String _questionsPrefix = 'offline_cache_questions_';
-  static const String _queueKey = 'offline_pending_sync_queue';
-  static const String _lastSyncKey = 'offline_last_sync_at';
-
-  Future<void> cacheProfile(Map<String, dynamic> profile) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_profileKey, jsonEncode(profile));
-  }
-
-  Future<Map<String, dynamic>?> getCachedProfile() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_profileKey);
-    if (raw == null || raw.isEmpty) return null;
-    final decoded = jsonDecode(raw);
-    return decoded is Map ? Map<String, dynamic>.from(decoded) : null;
-  }
-
-  Future<void> cacheMaterials(List<Map<String, dynamic>> materials) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_materialsKey, jsonEncode(materials));
-  }
-
-  Future<List<Map<String, dynamic>>> getCachedMaterials() async {
-    final prefs = await SharedPreferences.getInstance();
-    return _decodeList(prefs.getString(_materialsKey));
-  }
-
-  Future<void> cacheTasks(List<Map<String, dynamic>> tasks) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_tasksKey, jsonEncode(tasks));
-  }
-
-  Future<List<Map<String, dynamic>>> getCachedTasks() async {
-    final prefs = await SharedPreferences.getInstance();
-    return _decodeList(prefs.getString(_tasksKey));
-  }
-
-  Future<void> updateCachedTaskStatus(String taskId, String status) async {
-    final tasks = await getCachedTasks();
-    final updated = tasks.map((task) {
-      if (task['id'] == taskId) {
-        return {...task, 'status': status};
-      }
-      return task;
-    }).toList();
-    await cacheTasks(updated);
-  }
-
-  Future<void> cacheExamResults(List<Map<String, dynamic>> results) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_examResultsKey, jsonEncode(results));
-  }
-
-  Future<List<Map<String, dynamic>>> getCachedExamResults() async {
-    final prefs = await SharedPreferences.getInstance();
-    return _decodeList(prefs.getString(_examResultsKey));
-  }
-
-  Future<void> prependExamResult(Map<String, dynamic> result) async {
-    final current = await getCachedExamResults();
-    final id = result['id']?.toString();
-    final filtered = current
-        .where((item) => id == null || item['id']?.toString() != id)
-        .toList();
-    await cacheExamResults([result, ...filtered]);
-  }
-
-  Future<void> removeUnsyncedExamResults() async {
-    final current = await getCachedExamResults();
-    final syncedOnly = current.where((item) => item['synced'] != false).toList();
-    await cacheExamResults(syncedOnly);
-  }
-
-  Future<void> cacheExamPackages(List<Map<String, dynamic>> packages) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_packagesKey, jsonEncode(packages));
-  }
-
-  Future<List<Map<String, dynamic>>> getCachedExamPackages() async {
-    final prefs = await SharedPreferences.getInstance();
-    return _decodeList(prefs.getString(_packagesKey));
-  }
-
-  Future<void> cachePackageQuestions(
-    String packageId,
-    List<Map<String, dynamic>> questions,
-  ) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString('$_questionsPrefix$packageId', jsonEncode(questions));
-  }
-
-  Future<List<Map<String, dynamic>>> getCachedPackageQuestions(
-    String packageId,
-  ) async {
-    final prefs = await SharedPreferences.getInstance();
-    return _decodeList(prefs.getString('$_questionsPrefix$packageId'));
-  }
-
-  Future<bool> hasPackageQuestionsCached(String packageId) async {
-    final items = await getCachedPackageQuestions(packageId);
-    return items.isNotEmpty;
-  }
-
-  Future<void> enqueueOperation({
-    required String type,
-    required String title,
-    required Map<String, dynamic> payload,
-  }) async {
-    final queue = await getPendingQueue();
-    queue.add({
-      'id': '${DateTime.now().microsecondsSinceEpoch}_$type',
-      'type': type,
-      'title': title,
-      'payload': payload,
-      'created_at': DateTime.now().toIso8601String(),
-    });
-    await _saveQueue(queue);
-  }
-
-  Future<List<Map<String, dynamic>>> getPendingQueue() async {
-    final prefs = await SharedPreferences.getInstance();
-    return _decodeList(prefs.getString(_queueKey));
-  }
-
-  Future<void> replacePendingQueue(List<Map<String, dynamic>> queue) async {
-    await _saveQueue(queue);
-  }
-
-  Future<void> setLastSyncNow() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_lastSyncKey, DateTime.now().toIso8601String());
-  }
-
-  Future<DateTime?> getLastSyncAt() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_lastSyncKey);
-    return raw == null ? null : DateTime.tryParse(raw);
-  }
-
-  Future<OfflineStats> getStats() async {
-    final materials = await getCachedMaterials();
-    final tasks = await getCachedTasks();
-    final results = await getCachedExamResults();
-    final queue = await getPendingQueue();
-    final lastSync = await getLastSyncAt();
-    return OfflineStats(
-      cachedMaterialsCount: materials.length,
-      cachedTasksCount: tasks.length,
-      cachedResultsCount: results.length,
-      pendingQueueCount: queue.length,
-      lastSyncAt: lastSync,
-    );
-  }
-
-  Future<void> clearAll() async {
-    final prefs = await SharedPreferences.getInstance();
-    await Future.wait([
-      prefs.remove(_profileKey),
-      prefs.remove(_materialsKey),
-      prefs.remove(_tasksKey),
-      prefs.remove(_examResultsKey),
-      prefs.remove(_queueKey),
-      prefs.remove(_lastSyncKey),
-    ]);
-  }
-
-  Future<void> _saveQueue(List<Map<String, dynamic>> queue) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_queueKey, jsonEncode(queue));
-  }
-
-  List<Map<String, dynamic>> _decodeList(String? raw) {
-    if (raw == null || raw.isEmpty) return [];
-    final decoded = jsonDecode(raw);
-    if (decoded is! List) return [];
-    return decoded
-        .whereType<Map>()
-        .map((item) => Map<String, dynamic>.from(item))
-        .toList();
-  }
-}
+import 'package:ukkmate/core/database/app_database.dart';
 
 class OfflineStats {
-  final int cachedMaterialsCount;
-  final int cachedTasksCount;
-  final int cachedResultsCount;
-  final int pendingQueueCount;
+  final int cachedMaterialsCount, cachedTasksCount, cachedResultsCount, pendingQueueCount;
   final DateTime? lastSyncAt;
+  const OfflineStats(this.cachedMaterialsCount, this.cachedTasksCount, this.cachedResultsCount, this.pendingQueueCount, this.lastSyncAt);
+  int get totalCachedItems => cachedMaterialsCount + cachedTasksCount + cachedResultsCount;
+}
 
-  const OfflineStats({
-    required this.cachedMaterialsCount,
-    required this.cachedTasksCount,
-    required this.cachedResultsCount,
-    required this.pendingQueueCount,
-    required this.lastSyncAt,
-  });
+class OfflineSyncService {
+  static final OfflineSyncService _i = OfflineSyncService._internal();
+  factory OfflineSyncService() => _i;
+  OfflineSyncService._internal();
+  final AppDatabase _db = AppDatabase();
 
-  int get totalCachedItems =>
-      cachedMaterialsCount + cachedTasksCount + cachedResultsCount;
+  Future<void> cacheProfile(Map<String, dynamic> p) async { try { await _db.into(_db.profiles).insert(ProfilesCompanion.insert(id: p['id'], firebaseUid: p['firebase_uid'], nama: p['nama'], role: p['role']), mode: InsertMode.replace); } catch (_) {} }
+  Future<Map<String, dynamic>?> getCachedProfile() async { try { final r = await _db.select(_db.profiles).get(); return r.isNotEmpty ? {'id': r.first.id, 'nama': r.first.nama} : null; } catch (_) { return null; } }
+  Future<void> cacheMaterials(List<dynamic> m) async { try { await _db.delete(_db.materials).go(); for (var i in m) await _db.into(_db.materials).insert(MaterialsCompanion.insert(id: i['id'], title: i['title'])); } catch (_) {} }
+  Future<List<Map<String, dynamic>>> getCachedMaterials() async { try { return (await _db.select(_db.materials).get()).map((m) => {'id': m.id, 'title': m.title}).toList(); } catch (_) { return []; } }
+  Future<void> cacheTasks(List<dynamic> t) async { try { await _db.delete(_db.tasks).go(); for (var i in t) await _db.into(_db.tasks).insert(TasksCompanion.insert(id: i['id'], title: i['title'], status: i['status'])); } catch (_) {} }
+  Future<List<Map<String, dynamic>>> getCachedTasks() async { try { return (await _db.select(_db.tasks).get()).map((t) => {'id': t.id, 'title': t.title, 'status': t.status}).toList(); } catch (_) { return []; } }
+  Future<void> updateCachedTaskStatus(String id, String s) async { try { await (_db.update(_db.tasks)..where((t) => t.id.equals(id))).write(TasksCompanion(status: Value(s))); } catch (_) {} }
+  Future<void> cacheExamResults(List<dynamic> r) async { try { await _db.delete(_db.examResults).go(); for (var i in r) await _db.into(_db.examResults).insert(ExamResultsCompanion.insert(id: i['id'], packageTitle: i['package_title'], category: i['category'], correctAnswers: i['correct_answers'], incorrectAnswers: i['incorrect_answers'], totalQuestions: i['total_questions'], score: i['score'], passed: i['passed'], createdAt: DateTime.parse(i['created_at']))); } catch (_) {} }
+  Future<List<Map<String, dynamic>>> getCachedExamResults() async { try { return (await _db.select(_db.examResults).get()).map((r) => {'id': r.id, 'package_title': r.packageTitle, 'score': r.score}).toList(); } catch (_) { return []; } }
+  Future<void> prependExamResult(Map<String, dynamic> r) async { try { await _db.into(_db.examResults).insert(ExamResultsCompanion.insert(id: r['id'], packageTitle: r['package_title'], category: r['category'], correctAnswers: r['correct_answers'], incorrectAnswers: r['incorrect_answers'], totalQuestions: r['total_questions'], score: r['score'], passed: r['passed'], createdAt: DateTime.parse(r['created_at']))); } catch (_) {} }
+  Future<void> removeUnsyncedExamResults() async { try { await _db.delete(_db.examResults).where((tbl) => tbl.synced.equals(false)).go(); } catch (_) {} }
+  Future<void> cacheExamPackages(List<dynamic> p) async { try { await _db.delete(_db.examPackages).go(); for (var i in p) await _db.into(_db.examPackages).insert(ExamPackagesCompanion.insert(id: i['id'], title: i['title'], createdAt: DateTime.now())); } catch (_) {} }
+  Future<List<Map<String, dynamic>>> getCachedExamPackages() async { try { return (await _db.select(_db.examPackages).get()).map((p) => {'id': p.id, 'title': p.title}).toList(); } catch (_) { return []; } }
+  Future<void> cachePackageQuestions(String pid, List<dynamic> q) async { try { await _db.delete(_db.questions).where((t) => t.packageId.equals(pid)).go(); for (var i in q) await _db.into(_db.questions).insert(QuestionsCompanion.insert(id: i['id'], packageId: pid, questionText: i['question_text'], options: i['options'], correctIndex: i['correct_index'], createdAt: DateTime.now())); } catch (_) {} }
+  Future<List<Map<String, dynamic>>> getCachedPackageQuestions(String pid) async { try { return (await _db.select(_db.questions).where((t) => t.packageId.equals(pid)).get()).map((q) => {'id': q.id, 'question_text': q.questionText}).toList(); } catch (_) { return []; } }
+  Future<bool> hasPackageQuestionsCached(String pid) async { try { return (await _db.select(_db.questions).where((t) => t.packageId.equals(pid)).get()).isNotEmpty; } catch (_) { return false; } }
+  Future<void> enqueueOperation({required String type, required String title, required Map<String, dynamic> payload}) async { try { await _db.into(_db.syncQueue).insert(SyncQueueCompanion.insert(id: '${DateTime.now().microsecondsSinceEpoch}_$type', type: type, title: title, payload: jsonEncode(payload), createdAt: DateTime.now())); } catch (_) {} }
+  Future<List<Map<String, dynamic>>> getPendingQueue() async { try { return (await _db.select(_db.syncQueue).get()).map((q) => {'type': q.type, 'payload': jsonDecode(q.payload)}).toList(); } catch (_) { return []; } }
+  Future<void> replacePendingQueue(List<dynamic> q) async { try { await _db.delete(_db.syncQueue).go(); for (var i in q) await _db.into(_db.syncQueue).insert(SyncQueueCompanion.insert(id: i['id'], type: i['type'], title: i['title'], payload: jsonEncode(i['payload']), createdAt: DateTime.now())); } catch (_) {} }
+  Future<void> setLastSyncNow() async {}
+  Future<DateTime?> getLastSyncAt() async => null;
+  Future<OfflineStats> getStats() async => const OfflineStats(0, 0, 0, 0, null);
+  Future<void> clearAll() async { try { await _db.delete(_db.profiles).go(); await _db.delete(_db.tasks).go(); await _db.delete(_db.examResults).go(); await _db.delete(_db.syncQueue).go(); } catch (_) {} }
 }

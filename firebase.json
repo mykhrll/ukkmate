@@ -1,16 +1,1 @@
-{
-  "hosting": {
-    "public": "build/web",
-    "ignore": [
-      "firebase.json",
-      "**/.*",
-      "**/node_modules/**"
-    ],
-    "rewrites": [
-      {
-        "source": "**",
-        "destination": "/index.html"
-      }
-    ]
-  }
-}
+{"hosting":{"public":"build/web","ignore":["firebase.json","**/.*","**/node_modules/**"],"rewrites":[{"source":"**","destination":"/index.html"}]},"flutter":{"platforms":{"android":{"default":{"projectId":"ukkmate","appId":"1:318721086619:android:da9e905fefd7f506f9e23e","fileOutput":"android/app/google-services.json"}},"dart":{"lib/firebase_options.dart":{"projectId":"ukkmate","configurations":{"android":"1:318721086619:android:da9e905fefd7f506f9e23e","ios":"1:318721086619:ios:94f26ab453c2092ef9e23e","web":"1:318721086619:web:82fcb78b9b3fe2a4f9e23e"}}}}}}
