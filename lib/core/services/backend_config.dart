@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:ukkmate/core/config/env_config.dart';
 import 'package:ukkmate/core/constants/app_version.dart';
 import 'package:ukkmate/core/services/offline_sync_service.dart';
+import 'package:ukkmate/core/services/session_cookie_service.dart';
 import 'package:ukkmate/features/latihan/ukk_question_bank.dart';
 
 /// Configuration and service bridge for Backend (Firebase & Supabase).
@@ -119,6 +120,12 @@ class BackendConfig {
             .createSignedUrl(avatarPath, 300);
       }
       await _offlineSync.cacheProfile(profile);
+      await SessionCookieService().saveAccountSession(
+        uid: user.uid,
+        role: profile['role'] as String? ?? 'siswa',
+        nama: profile['nama'] as String?,
+        major: profile['major'] as String?,
+      );
       await _offlineSync.setLastSyncNow();
       return profile;
     } catch (_) {
@@ -287,6 +294,7 @@ class BackendConfig {
   Future<void> signOut() async {
     await _firebaseAuth.signOut();
     await _googleSignIn.signOut();
+    await SessionCookieService().clearAccountSession();
     await _offlineSync.clearAll();
   }
 

@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ukkmate/core/config/env_config.dart';
 import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/services/offline_sync_service.dart';
+import 'package:ukkmate/core/services/session_cookie_service.dart';
 import 'package:ukkmate/features/exam/exam_result_screen.dart';
 import 'package:ukkmate/features/exam/exam_session_screen.dart';
 import 'package:ukkmate/features/guru/guru_bank_soal_screen.dart';
@@ -352,6 +353,29 @@ void main() {
         ),
         throwsStateError,
       );
+    },
+  );
+
+  test(
+    'SessionCookieService menyimpan, membaca, dan menghapus sesi akun lintas platform',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      final cookieService = SessionCookieService();
+
+      await cookieService.saveAccountSession(
+        uid: 'uid-web-01',
+        role: 'guru',
+        nama: 'Guru RPL',
+        major: 'RPL',
+      );
+      final loaded = await cookieService.getAccountSession();
+      expect(loaded, isNotNull);
+      expect(loaded!['uid'], 'uid-web-01');
+      expect(loaded['role'], 'guru');
+      expect(loaded['major'], 'RPL');
+
+      await cookieService.clearAccountSession();
+      expect(await cookieService.getAccountSession(), isNull);
     },
   );
 }

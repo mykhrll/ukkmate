@@ -26,6 +26,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>UKKMate memerlukan akses kamera untuk memindai QR Code presensi ujian CBT.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>UKKMate memerlukan akses galeri untuk memilih foto profil dan berkas tugas.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>
