@@ -8,7 +8,7 @@
 > **Nama:** Muhamad Khoirul Ramadhan  
 > **NPM:** 2413025012  
 > **Program Studi:** Pendidikan Teknologi Informasi  
-> **Versi Aplikasi:** v0.2.19+31
+> **Versi Aplikasi:** v0.2.20+32
 > **Tautan Repositori:** https://github.com/mykhrll/ukkmate  
 
 ---
@@ -56,7 +56,7 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
 
 ---
 
-## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.19)
+## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.20)
 
 1. **Splash Screen Animasi Kode Murni (v0.2.14 — Diperbarui di Minggu ke-8):**
    - Mengganti pemutar video MP4 (`video_player`) dengan animasi Flutter murni berbasis `AnimationController` dan `CurvedAnimation` (`ScaleTransition`, `FadeTransition`, `SlideTransition`, dan *progress bar* halus berdurasi ~2.3 detik).
@@ -182,6 +182,10 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
     - Menambahkan migration `202612090001_week9_nisn_nip_major_auth.sql` untuk kolom `users.nip`, `users.major`, dan fungsi RPC `resolve_login_email(p_identifier text)` sehingga siswa dapat masuk memakai **10 digit NISN** dan guru memakai **18 digit NIP** (maupun email) yang terhubung ke Firebase Auth + Supabase.
     - Menambahkan pilihan **Kompetensi Keahlian (`RPL` / `TKJ`)** saat pendaftaran siswa dan `getLockedStudentMajor()` agar siswa TKJ hanya mengakses modul/bank soal TKJ dan siswa RPL hanya mengakses modul/bank soal RPL (`LatihanScreen`, `LatihanMandiriScreen`, `MateriScreen`).
     - Menambahkan pemicu `runAutoSyncIfNeeded()` saat aplikasi aktif/kembali dari latar belakang di `MainNavigation` untuk sinkronisasi antrean offline secara otomatis.
+
+25. **Dukungan Lintas Platform Web App (Cookies), Android, iOS, & Perbaikan Warning Build (v0.2.20+32):**
+    - Menambahkan `SessionCookieService` (conditional import `session_cookie_web.dart` via `package:web` `document.cookie` di Web serta `SharedPreferences` persisten di Android & iOS) yang otomatis menyimpan dan membersihkan sesi akun di `BackendConfig`.
+    - Memperbarui manifest PWA `web/manifest.json`, menambahkan izin kamera/galeri iOS (`NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription`) pada `ios/Runner/Info.plist`, menambahkan flag `--enable-native-access=ALL-UNNAMED` di `android/gradle.properties`, dan menaikkan `mobile_scanner` ke `^7.0.0`.
 
 ---
 
