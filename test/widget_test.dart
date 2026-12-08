@@ -275,4 +275,49 @@ void main() {
       expect(find.text('Buat Paket Soal Baru'), findsOneWidget);
     },
   );
+
+  testWidgets(
+    'Fase 2 & 3 Minggu ke-9: QR Presensi di ExamSessionScreen, tombol Scan di GuruDashboard, & offline attendance sync',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+
+      await tester.pumpWidget(
+        const MaterialApp(home: GuruDashboardScreen(embedded: true)),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Scan Presensi QR Asesi'), findsOneWidget);
+
+      await tester.pumpWidget(
+        const MaterialApp(
+          home: ExamSessionScreen(
+            packageId: UkkQuestionBank.dbPackageId,
+            packageTitle: 'Paket B: SQL',
+          ),
+        ),
+      );
+      await tester.pump();
+      expect(find.byIcon(Icons.qr_code_2), findsOneWidget);
+      await tester.tap(find.byIcon(Icons.qr_code_2));
+      await tester.pumpAndSettle();
+      expect(find.text('QR Presensi Ujian'), findsOneWidget);
+      await tester.tap(find.text('Tutup'));
+      await tester.pumpAndSettle();
+
+      final saved = await BackendConfig().recordExamAttendance(
+        sessionId: 'sesi-qr-01',
+        studentUid: 'siswa-uid-01',
+        studentName: 'Budi Santoso',
+        packageTitle: 'Paket B: SQL',
+      );
+      expect(saved['student_name'], 'Budi Santoso');
+      expect(saved['synced'], false);
+
+      final history = await BackendConfig().fetchExamAttendance();
+      expect(history.length, 1);
+      expect(history.first['session_id'], 'sesi-qr-01');
+
+      final queue = await OfflineSyncService().getPendingQueue();
+      expect(queue.any((item) => item['type'] == 'record_attendance'), true);
+    },
+  );
 }

@@ -569,6 +569,16 @@ class BackendConfig {
           );
           await _offlineSync.removeUnsyncedExamResults();
           syncedCount++;
+        } else if (type == 'record_attendance') {
+          await client.from('exam_attendance').upsert({
+            'session_id': payload['session_id'],
+            'student_uid': payload['student_uid'],
+            'student_name': payload['student_name'],
+            'package_title': payload['package_title'],
+            'scanned_by': profile['id'],
+            'scanned_at': payload['scanned_at'],
+          }, onConflict: 'session_id,student_uid');
+          syncedCount++;
         } else {
           remaining.add(item);
         }
@@ -785,6 +795,74 @@ class BackendConfig {
     final base = current.isNotEmpty ? current : UkkQuestionBank.defaultPackages;
     await _offlineSync.cacheExamPackages([...base, localPkg]);
     return localPkg;
+  }
+
+  Future<Map<String, dynamic>> recordExamAttendance({
+    required String sessionId,
+    required String studentUid,
+    String? studentName,
+    String? packageTitle,
+    DateTime? scannedAt,
+  }) async {
+    final timestamp = (scannedAt ?? DateTime.now()).toIso8601String();
+    final localRecord = <String, dynamic>{
+      'id': 'presensi_${sessionId}_$studentUid',
+      'session_id': sessionId,
+      'student_uid': studentUid,
+      'student_name': studentName ?? 'Peserta Asesi',
+      'package_title': packageTitle ?? 'Simulasi CBT UKK',
+      'scanned_at': timestamp,
+      'synced': false,
+    };
+
+    if (_initialized && currentUser != null) {
+      try {
+        final profile = await getCurrentProfile();
+        final rows = await client
+            .from('exam_attendance')
+            .upsert({
+              'session_id': sessionId,
+              'student_uid': studentUid,
+              'student_name': localRecord['student_name'],
+              'package_title': localRecord['package_title'],
+              'scanned_by': profile?['id'],
+              'scanned_at': timestamp,
+            }, onConflict: 'session_id,student_uid')
+            .select()
+            .single();
+        final syncedRecord = {...Map<String, dynamic>.from(rows), 'synced': true};
+        await _offlineSync.savePresensiRecord(syncedRecord);
+        await _offlineSync.setLastSyncNow();
+        return syncedRecord;
+      } catch (_) {}
+    }
+
+    await _offlineSync.savePresensiRecord(localRecord);
+    await _offlineSync.enqueueOperation(
+      type: 'record_attendance',
+      title: 'Presensi QR: ${localRecord['student_name']}',
+      payload: localRecord,
+    );
+    return localRecord;
+  }
+
+  Future<List<Map<String, dynamic>>> fetchExamAttendance() async {
+    if (_initialized && currentUser != null) {
+      try {
+        final rows = await client
+            .from('exam_attendance')
+            .select()
+            .order('scanned_at', ascending: false)
+            .limit(50);
+        final list = List<Map<String, dynamic>>.from(
+          rows,
+        ).map((e) => {...e, 'synced': true}).toList();
+        await _offlineSync.cachePresensiRecords(list);
+        await _offlineSync.setLastSyncNow();
+        return list;
+      } catch (_) {}
+    }
+    return _offlineSync.getPresensiRecords();
   }
 
   String get connectionStatusText {

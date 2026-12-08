@@ -3617,6 +3617,316 @@ class SyncQueueCompanion extends UpdateCompanion<SyncQueueData> {
   }
 }
 
+class $PresensiTable extends Presensi
+    with TableInfo<$PresensiTable, PresensiData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $PresensiTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _sessionIdMeta = const VerificationMeta(
+    'sessionId',
+  );
+  @override
+  late final GeneratedColumn<String> sessionId = GeneratedColumn<String>(
+    'session_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _studentIdMeta = const VerificationMeta(
+    'studentId',
+  );
+  @override
+  late final GeneratedColumn<String> studentId = GeneratedColumn<String>(
+    'student_id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _timestampMeta = const VerificationMeta(
+    'timestamp',
+  );
+  @override
+  late final GeneratedColumn<DateTime> timestamp = GeneratedColumn<DateTime>(
+    'timestamp',
+    aliasedName,
+    false,
+    type: DriftSqlType.dateTime,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, sessionId, studentId, timestamp];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'presensi';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<PresensiData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('session_id')) {
+      context.handle(
+        _sessionIdMeta,
+        sessionId.isAcceptableOrUnknown(data['session_id']!, _sessionIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_sessionIdMeta);
+    }
+    if (data.containsKey('student_id')) {
+      context.handle(
+        _studentIdMeta,
+        studentId.isAcceptableOrUnknown(data['student_id']!, _studentIdMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_studentIdMeta);
+    }
+    if (data.containsKey('timestamp')) {
+      context.handle(
+        _timestampMeta,
+        timestamp.isAcceptableOrUnknown(data['timestamp']!, _timestampMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_timestampMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  PresensiData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return PresensiData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      sessionId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}session_id'],
+      )!,
+      studentId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}student_id'],
+      )!,
+      timestamp: attachedDatabase.typeMapping.read(
+        DriftSqlType.dateTime,
+        data['${effectivePrefix}timestamp'],
+      )!,
+    );
+  }
+
+  @override
+  $PresensiTable createAlias(String alias) {
+    return $PresensiTable(attachedDatabase, alias);
+  }
+}
+
+class PresensiData extends DataClass implements Insertable<PresensiData> {
+  final String id;
+  final String sessionId;
+  final String studentId;
+  final DateTime timestamp;
+  const PresensiData({
+    required this.id,
+    required this.sessionId,
+    required this.studentId,
+    required this.timestamp,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['session_id'] = Variable<String>(sessionId);
+    map['student_id'] = Variable<String>(studentId);
+    map['timestamp'] = Variable<DateTime>(timestamp);
+    return map;
+  }
+
+  PresensiCompanion toCompanion(bool nullToAbsent) {
+    return PresensiCompanion(
+      id: Value(id),
+      sessionId: Value(sessionId),
+      studentId: Value(studentId),
+      timestamp: Value(timestamp),
+    );
+  }
+
+  factory PresensiData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return PresensiData(
+      id: serializer.fromJson<String>(json['id']),
+      sessionId: serializer.fromJson<String>(json['sessionId']),
+      studentId: serializer.fromJson<String>(json['studentId']),
+      timestamp: serializer.fromJson<DateTime>(json['timestamp']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'sessionId': serializer.toJson<String>(sessionId),
+      'studentId': serializer.toJson<String>(studentId),
+      'timestamp': serializer.toJson<DateTime>(timestamp),
+    };
+  }
+
+  PresensiData copyWith({
+    String? id,
+    String? sessionId,
+    String? studentId,
+    DateTime? timestamp,
+  }) => PresensiData(
+    id: id ?? this.id,
+    sessionId: sessionId ?? this.sessionId,
+    studentId: studentId ?? this.studentId,
+    timestamp: timestamp ?? this.timestamp,
+  );
+  PresensiData copyWithCompanion(PresensiCompanion data) {
+    return PresensiData(
+      id: data.id.present ? data.id.value : this.id,
+      sessionId: data.sessionId.present ? data.sessionId.value : this.sessionId,
+      studentId: data.studentId.present ? data.studentId.value : this.studentId,
+      timestamp: data.timestamp.present ? data.timestamp.value : this.timestamp,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PresensiData(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('studentId: $studentId, ')
+          ..write('timestamp: $timestamp')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, sessionId, studentId, timestamp);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is PresensiData &&
+          other.id == this.id &&
+          other.sessionId == this.sessionId &&
+          other.studentId == this.studentId &&
+          other.timestamp == this.timestamp);
+}
+
+class PresensiCompanion extends UpdateCompanion<PresensiData> {
+  final Value<String> id;
+  final Value<String> sessionId;
+  final Value<String> studentId;
+  final Value<DateTime> timestamp;
+  final Value<int> rowid;
+  const PresensiCompanion({
+    this.id = const Value.absent(),
+    this.sessionId = const Value.absent(),
+    this.studentId = const Value.absent(),
+    this.timestamp = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  PresensiCompanion.insert({
+    required String id,
+    required String sessionId,
+    required String studentId,
+    required DateTime timestamp,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       sessionId = Value(sessionId),
+       studentId = Value(studentId),
+       timestamp = Value(timestamp);
+  static Insertable<PresensiData> custom({
+    Expression<String>? id,
+    Expression<String>? sessionId,
+    Expression<String>? studentId,
+    Expression<DateTime>? timestamp,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (sessionId != null) 'session_id': sessionId,
+      if (studentId != null) 'student_id': studentId,
+      if (timestamp != null) 'timestamp': timestamp,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  PresensiCompanion copyWith({
+    Value<String>? id,
+    Value<String>? sessionId,
+    Value<String>? studentId,
+    Value<DateTime>? timestamp,
+    Value<int>? rowid,
+  }) {
+    return PresensiCompanion(
+      id: id ?? this.id,
+      sessionId: sessionId ?? this.sessionId,
+      studentId: studentId ?? this.studentId,
+      timestamp: timestamp ?? this.timestamp,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (sessionId.present) {
+      map['session_id'] = Variable<String>(sessionId.value);
+    }
+    if (studentId.present) {
+      map['student_id'] = Variable<String>(studentId.value);
+    }
+    if (timestamp.present) {
+      map['timestamp'] = Variable<DateTime>(timestamp.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('PresensiCompanion(')
+          ..write('id: $id, ')
+          ..write('sessionId: $sessionId, ')
+          ..write('studentId: $studentId, ')
+          ..write('timestamp: $timestamp, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 abstract class _$AppDatabase extends GeneratedDatabase {
   _$AppDatabase(QueryExecutor e) : super(e);
   $AppDatabaseManager get managers => $AppDatabaseManager(this);
@@ -3627,6 +3937,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $ExamPackagesTable examPackages = $ExamPackagesTable(this);
   late final $QuestionsTable questions = $QuestionsTable(this);
   late final $SyncQueueTable syncQueue = $SyncQueueTable(this);
+  late final $PresensiTable presensi = $PresensiTable(this);
   @override
   Iterable<TableInfo<Table, Object?>> get allTables =>
       allSchemaEntities.whereType<TableInfo<Table, Object?>>();
@@ -3639,6 +3950,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     examPackages,
     questions,
     syncQueue,
+    presensi,
   ];
 }
 
@@ -5505,6 +5817,194 @@ typedef $$SyncQueueTableProcessedTableManager =
       SyncQueueData,
       PrefetchHooks Function()
     >;
+typedef $$PresensiTableCreateCompanionBuilder = PresensiCompanion Function({
+  required String id,
+  required String sessionId,
+  required String studentId,
+  required DateTime timestamp,
+  Value<int> rowid,
+});
+typedef $$PresensiTableUpdateCompanionBuilder = PresensiCompanion Function({
+  Value<String> id,
+  Value<String> sessionId,
+  Value<String> studentId,
+  Value<DateTime> timestamp,
+  Value<int> rowid,
+});
+
+class $$PresensiTableFilterComposer
+    extends Composer<_$AppDatabase, $PresensiTable> {
+  $$PresensiTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get studentId => $composableBuilder(
+    column: $table.studentId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<DateTime> get timestamp => $composableBuilder(
+    column: $table.timestamp,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$PresensiTableOrderingComposer
+    extends Composer<_$AppDatabase, $PresensiTable> {
+  $$PresensiTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get sessionId => $composableBuilder(
+    column: $table.sessionId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get studentId => $composableBuilder(
+    column: $table.studentId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<DateTime> get timestamp => $composableBuilder(
+    column: $table.timestamp,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$PresensiTableAnnotationComposer
+    extends Composer<_$AppDatabase, $PresensiTable> {
+  $$PresensiTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get sessionId =>
+      $composableBuilder(column: $table.sessionId, builder: (column) => column);
+
+  GeneratedColumn<String> get studentId =>
+      $composableBuilder(column: $table.studentId, builder: (column) => column);
+
+  GeneratedColumn<DateTime> get timestamp =>
+      $composableBuilder(column: $table.timestamp, builder: (column) => column);
+}
+
+class $$PresensiTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $PresensiTable,
+          PresensiData,
+          $$PresensiTableFilterComposer,
+          $$PresensiTableOrderingComposer,
+          $$PresensiTableAnnotationComposer,
+          $$PresensiTableCreateCompanionBuilder,
+          $$PresensiTableUpdateCompanionBuilder,
+          (
+            PresensiData,
+            BaseReferences<_$AppDatabase, $PresensiTable, PresensiData>,
+          ),
+          PresensiData,
+          PrefetchHooks Function()
+        > {
+  $$PresensiTableTableManager(_$AppDatabase db, $PresensiTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$PresensiTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$PresensiTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$PresensiTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> sessionId = const Value.absent(),
+                Value<String> studentId = const Value.absent(),
+                Value<DateTime> timestamp = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => PresensiCompanion(
+                id: id,
+                sessionId: sessionId,
+                studentId: studentId,
+                timestamp: timestamp,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                required String sessionId,
+                required String studentId,
+                required DateTime timestamp,
+                Value<int> rowid = const Value.absent(),
+              }) => PresensiCompanion.insert(
+                id: id,
+                sessionId: sessionId,
+                studentId: studentId,
+                timestamp: timestamp,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$PresensiTable, PresensiData>(table),
+                  BaseReferences<_$AppDatabase, $PresensiTable, PresensiData>(
+                    db,
+                    table,
+                    e,
+                  ),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$PresensiTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $PresensiTable,
+      PresensiData,
+      $$PresensiTableFilterComposer,
+      $$PresensiTableOrderingComposer,
+      $$PresensiTableAnnotationComposer,
+      $$PresensiTableCreateCompanionBuilder,
+      $$PresensiTableUpdateCompanionBuilder,
+      (
+        PresensiData,
+        BaseReferences<_$AppDatabase, $PresensiTable, PresensiData>,
+      ),
+      PresensiData,
+      PrefetchHooks Function()
+    >;
 
 class $AppDatabaseManager {
   final _$AppDatabase _db;
@@ -5523,4 +6023,6 @@ class $AppDatabaseManager {
       $$QuestionsTableTableManager(_db, _db.questions);
   $$SyncQueueTableTableManager get syncQueue =>
       $$SyncQueueTableTableManager(_db, _db.syncQueue);
+  $$PresensiTableTableManager get presensi =>
+      $$PresensiTableTableManager(_db, _db.presensi);
 }

@@ -6,6 +6,7 @@ import 'package:ukkmate/core/utils/date_formatter.dart';
 import 'package:ukkmate/features/chatbot/chatbot_screen.dart';
 import 'package:ukkmate/features/guru/guru_bank_soal_screen.dart';
 import 'package:ukkmate/features/guru/guru_daftar_asesi_screen.dart';
+import 'package:ukkmate/features/guru/guru_presensi_scan_screen.dart';
 
 class GuruDashboardScreen extends StatefulWidget {
   final bool embedded;
@@ -754,6 +755,34 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => const GuruPresensiScanScreen(),
+                  ),
+                );
+              },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primaryBlue,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                elevation: 0,
+              ),
+              icon: const Icon(Icons.qr_code_scanner, size: 17),
+              label: const Text(
+                'Scan Presensi QR Asesi',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+              ),
+            ),
           ),
         ],
       ),

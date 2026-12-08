@@ -1,8 +1,10 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:qr_flutter/qr_flutter.dart';
 import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
@@ -173,6 +175,78 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
     platform.invokeMethod('disableSecureMode').catchError((_) {});
   }
 
+  Future<void> _showAttendanceQrDialog() async {
+    final user = BackendConfig().currentUser;
+    final profile = await BackendConfig().getCurrentProfile();
+    if (!mounted) return;
+
+    final sessionId =
+        _examSessionId ??
+        'local-${widget.packageId ?? 'cbt'}-${DateTime.now().millisecondsSinceEpoch}';
+    final studentUid = user?.uid ?? (profile?['firebase_uid'] as String?) ?? 'offline-student';
+    final studentName =
+        (profile?['nama'] as String?) ?? user?.displayName ?? 'Peserta Asesi';
+
+    final qrPayload = jsonEncode({
+      'type': 'ukkmate_attendance',
+      'session_id': sessionId,
+      'student_uid': studentUid,
+      'student_name': studentName,
+      'package_title': widget.packageTitle,
+      'timestamp': DateTime.now().toIso8601String(),
+    });
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('QR Presensi Ujian'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: AppColors.borderLight),
+              ),
+              child: SizedBox(
+                width: 200,
+                height: 200,
+                child: QrImageView(
+                  data: qrPayload,
+                  version: QrVersions.auto,
+                  size: 200,
+                  backgroundColor: Colors.white,
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              studentName,
+              style: AppTextStyles.bodyText1.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              'Tunjukkan QR Code ini ke guru/pengawas lab untuk validasi kehadiran sesi CBT.',
+              style: AppTextStyles.caption,
+              textAlign: TextAlign.center,
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
   String _formatRemainingTime() {
     final hours = (_remainingSeconds ~/ 3600).toString().padLeft(2, '0');
     final minutes = ((_remainingSeconds % 3600) ~/ 60).toString().padLeft(
@@ -254,6 +328,11 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
       ),
       centerTitle: true,
       actions: [
+        IconButton(
+          tooltip: 'QR Presensi',
+          onPressed: _showAttendanceQrDialog,
+          icon: const Icon(Icons.qr_code_2, color: AppColors.primaryBlue),
+        ),
         TextButton(
           onPressed: _showQuestionGrid,
           child: const Icon(Icons.grid_view, color: AppColors.primaryBlue),

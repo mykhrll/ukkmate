@@ -10,10 +10,10 @@ import 'package:ukkmate/core/database/tables/profiles_table.dart';
 import 'package:ukkmate/core/database/tables/questions_table.dart';
 import 'package:ukkmate/core/database/tables/sync_queue_table.dart';
 import 'package:ukkmate/core/database/tables/tasks_table.dart';
+import 'package:ukkmate/core/database/tables/presensi_table.dart';
 
 part 'app_database.g.dart';
 
-/// Inisialisasi database Drift (SQLite) untuk penyimpanan lokal offline-first.
 LazyDatabase _openConnection() {
   return LazyDatabase(() async {
     final dbFolder = await getApplicationDocumentsDirectory();
@@ -30,10 +30,11 @@ LazyDatabase _openConnection() {
   ExamPackages,
   Questions,
   SyncQueue,
+  Presensi,
 ])
 class AppDatabase extends _$AppDatabase {
   AppDatabase() : super(_openConnection());
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 }
