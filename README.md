@@ -8,7 +8,7 @@
 > **Nama:** Muhamad Khoirul Ramadhan  
 > **NPM:** 2413025012  
 > **Program Studi:** Pendidikan Teknologi Informasi  
-> **Versi Aplikasi:** v0.2.18+30
+> **Versi Aplikasi:** v0.2.19+31
 > **Tautan Repositori:** https://github.com/mykhrll/ukkmate  
 
 ---
@@ -56,7 +56,7 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
 
 ---
 
-## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.18)
+## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.19)
 
 1. **Splash Screen Animasi Kode Murni (v0.2.14 — Diperbarui di Minggu ke-8):**
    - Mengganti pemutar video MP4 (`video_player`) dengan animasi Flutter murni berbasis `AnimationController` dan `CurvedAnimation` (`ScaleTransition`, `FadeTransition`, `SlideTransition`, dan *progress bar* halus berdurasi ~2.3 detik).
@@ -178,6 +178,11 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
     - Menambahkan QR Code Presensi (`qr_flutter`) pada `ExamSessionScreen` siswa dan layar pemindai kamera `GuruPresensiScanScreen` (`mobile_scanner`) yang terhubung dari `GuruDashboardScreen`.
     - Menambahkan migration `202612080001_week9_presensi_qr.sql` (`exam_attendance` + RLS guru & siswa) serta `recordExamAttendance()`, `fetchExamAttendance()`, dan sinkronisasi antrean `record_attendance` di `BackendConfig`.
 
+24. **Login NISN/NIP, Penguncian Jurusan Siswa (RPL/TKJ), & Auto-Sync (v0.2.19+31 — Minggu ke-9 Fase 4):**
+    - Menambahkan migration `202612090001_week9_nisn_nip_major_auth.sql` untuk kolom `users.nip`, `users.major`, dan fungsi RPC `resolve_login_email(p_identifier text)` sehingga siswa dapat masuk memakai **10 digit NISN** dan guru memakai **18 digit NIP** (maupun email) yang terhubung ke Firebase Auth + Supabase.
+    - Menambahkan pilihan **Kompetensi Keahlian (`RPL` / `TKJ`)** saat pendaftaran siswa dan `getLockedStudentMajor()` agar siswa TKJ hanya mengakses modul/bank soal TKJ dan siswa RPL hanya mengakses modul/bank soal RPL (`LatihanScreen`, `LatihanMandiriScreen`, `MateriScreen`).
+    - Menambahkan pemicu `runAutoSyncIfNeeded()` saat aplikasi aktif/kembali dari latar belakang di `MainNavigation` untuk sinkronisasi antrean offline secara otomatis.
+
 ---
 
 ## 📂 Struktur Arsitektur Direktori
@@ -257,7 +262,11 @@ flutter pub get
 
 ### Konfigurasi Supabase Flutter
 - Simpan Project URL dan publishable key di `BackendConfig`; publishable key memang ditujukan untuk aplikasi client.
-- Jalankan migration `202611120001_profile_signup_metadata.sql`, `202611120002_firebase_auth_bridge.sql`, `202611270001_week8_exam_results_and_tasks_fix.sql`, `202612020001_week9_exam_packages_and_questions.sql`, `202612020002_week9_guru_classes_and_rls.sql`, dan `202612080001_week9_presensi_qr.sql` dari folder `supabase/migrations/` melalui **Supabase → SQL Editor**.
+- Jalankan migration `202611120001_profile_signup_metadata.sql`, `202611120002_firebase_auth_bridge.sql`, `202611270001_week8_exam_results_and_tasks_fix.sql`, `202612020001_week9_exam_packages_and_questions.sql`, `202612020002_week9_guru_classes_and_rls.sql`, `202612080001_week9_presensi_qr.sql`, dan `202612090001_week9_nisn_nip_major_auth.sql` dari folder `supabase/migrations/` melalui **Supabase → SQL Editor**.
+- **Cara Admin Menambahkan NIP Guru (Firebase + Supabase):**
+  1. Buka **Firebase Console → Authentication → Users → Add user**, masukkan email guru (misal `guru.rpl@smkn1.sch.id`) dan kata sandi awal, lalu salin **User UID** (`firebase_uid`).
+  2. Buka **Supabase Dashboard → SQL Editor**, jalankan query `insert into public.users (firebase_uid, email, nama, nip, role, major) values ('<FIREBASE_UID>', 'guru.rpl@smkn1.sch.id', 'Nama Guru', '198501012010011001', 'guru', 'RPL') on conflict (firebase_uid) do update set nip = excluded.nip, role = 'guru';`.
+  3. Guru selanjutnya bisa masuk di aplikasi menggunakan **18 digit NIP + kata sandi** (atau email) dan otomatis diarahkan ke Portal Guru.
 - Untuk mencegah Supabase Free Tier auto-pause saat idle 7 hari, tambahkan GitHub Repository Secrets `SUPABASE_URL` dan `SUPABASE_PUBLISHABLE_KEY` agar workflow `.github/workflows/supabase_keepalive.yml` aktif menjaga database tetap online.
 - Di **Supabase → Authentication → Third-Party Auth**, tambahkan Firebase dengan Project ID `ukkmate`; Supabase memakai Firebase ID token untuk memeriksa RLS. Jangan gunakan **Authentication → Providers → Google** Supabase untuk tombol Google native aplikasi.
 - Buat bucket private `avatars`, `materials`, dan `assignments`, lalu jalankan policies Storage yang sesuai dengan pola path `<firebase-uid>/...`.
