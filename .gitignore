@@ -74,6 +74,7 @@ app.*.map.json
 /android/app/release/
 
 # ==========================================
-# Widget Preview
+# Widget Preview & Local Reports
 # ==========================================
 .widget_preview/
+outputs/
