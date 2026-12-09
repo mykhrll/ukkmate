@@ -56,10 +56,18 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
     }
   }
 
+  String _studentClassLabel(Map<String, dynamic> student) {
+    final className = (student['class_name'] as String? ?? '').trim();
+    if (className.isNotEmpty) return className;
+    final major = (student['major'] as String? ?? '').trim().toUpperCase();
+    if (major.isNotEmpty) return 'XII $major 1';
+    return 'Belum ada kelas';
+  }
+
   List<Map<String, dynamic>> get _filteredStudents {
     if (_selectedClass == 'Semua Kelas') return _students;
     return _students
-        .where((s) => (s['class_name'] as String? ?? 'XII RPL 1') == _selectedClass)
+        .where((s) => _studentClassLabel(s) == _selectedClass)
         .toList();
   }
 
@@ -142,7 +150,7 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 20, 12),
-      decoration: const BoxDecoration(color: AppColors.backgroundDark),
+      decoration: const BoxDecoration(color: AppColors.primaryBlue),
       child: Row(
         children: [
           if (!widget.embedded)
@@ -308,8 +316,7 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
       'Semua Kelas',
       ...{
         ..._classes.map((c) => c['name']?.toString() ?? '').where((n) => n.isNotEmpty),
-        'XII RPL 1',
-        'XII RPL 2',
+        ..._students.map(_studentClassLabel),
       },
     ];
     if (!classOptions.contains(_selectedClass)) {
@@ -869,7 +876,7 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
         ? student['nama'] as String
         : (student['email'] as String? ?? 'Siswa');
     final nisn = (student['nisn'] as String?) ?? '-';
-    final kelas = (student['class_name'] as String?) ?? 'XII RPL 1';
+    final kelas = _studentClassLabel(student);
     final latest = results.isNotEmpty ? results.first : null;
     final score = latest == null
         ? '-'

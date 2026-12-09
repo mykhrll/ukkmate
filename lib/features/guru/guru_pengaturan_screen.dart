@@ -24,6 +24,21 @@ class _GuruPengaturanScreenState extends State<GuruPengaturanScreen> {
   bool _antiCheatDetection = true;
   bool _isSyncing = false;
   String _lastSyncTime = DateFormatter.getCurrentTimeWib();
+  Map<String, dynamic>? _teacherProfile;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadTeacherProfile();
+  }
+
+  Future<void> _loadTeacherProfile() async {
+    try {
+      final profile = await BackendConfig().getCurrentProfile();
+      if (!mounted || profile == null) return;
+      setState(() => _teacherProfile = profile);
+    } catch (_) {}
+  }
 
   Future<void> _syncDatabase() async {
     setState(() {
@@ -37,7 +52,10 @@ class _GuruPengaturanScreenState extends State<GuruPengaturanScreen> {
         BackendConfig().fetchTasks(),
       ]);
       if (!mounted) return;
-      setState(() => _lastSyncTime = DateFormatter.getCurrentTimeWib());
+      setState(() {
+        _teacherProfile = profile;
+        _lastSyncTime = DateFormatter.getCurrentTimeWib();
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
@@ -178,6 +196,20 @@ class _GuruPengaturanScreenState extends State<GuruPengaturanScreen> {
   }
 
   Widget _buildProfileCard() {
+    final nama = (_teacherProfile?['nama'] as String?)?.trim();
+    final nip = (_teacherProfile?['nip'] as String?)?.trim();
+    final email = (_teacherProfile?['email'] as String?)?.trim();
+    final avatarUrl = _teacherProfile?['avatar_url'] as String?;
+
+    final displayName = (nama != null && nama.isNotEmpty)
+        ? nama
+        : 'Guru Pendamping UKK';
+    final displayIdentity = (nip != null && nip.isNotEmpty)
+        ? 'NIP: $nip'
+        : (email != null && email.isNotEmpty)
+        ? email
+        : 'Portal Guru UKKMate';
+
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -201,8 +233,11 @@ class _GuruPengaturanScreenState extends State<GuruPengaturanScreen> {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(color: AppColors.primaryBlue, width: 2),
-              image: const DecorationImage(
-                image: AssetImage('assets/pp_default_laki-laki.jpg'),
+              image: DecorationImage(
+                image: avatarUrl != null
+                    ? NetworkImage(avatarUrl)
+                    : const AssetImage('assets/pp_default_laki-laki.jpg')
+                        as ImageProvider,
                 fit: BoxFit.cover,
               ),
             ),
@@ -216,7 +251,7 @@ class _GuruPengaturanScreenState extends State<GuruPengaturanScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        'Drs. Bambang Sudarsono, M.Kom',
+                        displayName,
                         style: AppTextStyles.subtitle1.copyWith(
                           fontWeight: FontWeight.bold,
                         ),
@@ -234,7 +269,7 @@ class _GuruPengaturanScreenState extends State<GuruPengaturanScreen> {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  'NIP: 19780512 200501 1 003',
+                  displayIdentity,
                   style: AppTextStyles.caption.copyWith(
                     fontFamily: 'monospace',
                     fontWeight: FontWeight.w600,

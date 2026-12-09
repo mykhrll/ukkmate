@@ -88,6 +88,14 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
     return map;
   }
 
+  String _studentClassLabel(Map<String, dynamic> student) {
+    final className = (student['class_name'] as String? ?? '').trim();
+    if (className.isNotEmpty) return className;
+    final major = (student['major'] as String? ?? '').trim().toUpperCase();
+    if (major.isNotEmpty) return 'XII $major 1';
+    return 'Belum ada kelas';
+  }
+
   int _latestScoreFor(String studentId, Map<String, List<Map<String, dynamic>>> byStudent) {
     final list = byStudent[studentId];
     if (list == null || list.isEmpty) return -1;
@@ -101,7 +109,7 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
         ? _students
         : _students
               .where(
-                (s) => (s['class_name'] as String? ?? 'XII RPL 1') == _selectedRombel,
+                (s) => _studentClassLabel(s) == _selectedRombel,
               )
               .toList();
 
@@ -228,7 +236,7 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 20, 12),
-      decoration: const BoxDecoration(color: AppColors.backgroundDark),
+      decoration: const BoxDecoration(color: AppColors.primaryBlue),
       child: Row(
         children: [
           if (!widget.embedded)
@@ -438,8 +446,7 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
       'Semua',
       ...{
         ..._classes.map((c) => c['name']?.toString() ?? '').where((n) => n.isNotEmpty),
-        'XII RPL 1',
-        'XII RPL 2',
+        ..._students.map(_studentClassLabel),
       },
     ];
     return Padding(
@@ -719,7 +726,7 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
         ? student['nama'] as String
         : (student['email'] as String? ?? 'Siswa');
     final nisn = (student['nisn'] as String?) ?? '-';
-    final kelas = (student['class_name'] as String?) ?? 'XII RPL 1';
+    final kelas = _studentClassLabel(student);
     final latest = results.isNotEmpty ? results.first : null;
     final score = latest == null
         ? '-'
@@ -948,7 +955,7 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
             final lines = [
               'Nama,NISN,Kelas,Skor Terakhir',
               for (final s in students)
-                '${s['nama'] ?? '-'},${s['nisn'] ?? '-'},${s['class_name'] ?? 'XII RPL 1'},${_latestScoreFor(s['id'].toString(), byStudent) < 0 ? '-' : _latestScoreFor(s['id'].toString(), byStudent)}',
+                '${s['nama'] ?? '-'},${s['nisn'] ?? '-'},${_studentClassLabel(s)},${_latestScoreFor(s['id'].toString(), byStudent) < 0 ? '-' : _latestScoreFor(s['id'].toString(), byStudent)}',
             ].join('\n');
             showDialog<void>(
               context: context,

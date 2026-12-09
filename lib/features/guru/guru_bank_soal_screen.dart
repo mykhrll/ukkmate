@@ -111,7 +111,7 @@ class _GuruBankSoalScreenState extends State<GuruBankSoalScreen> {
   Widget _buildHeader(BuildContext context) {
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
-      decoration: const BoxDecoration(color: AppColors.backgroundDark),
+      decoration: const BoxDecoration(color: AppColors.primaryBlue),
       child: Row(
         children: [
           if (!widget.embedded)

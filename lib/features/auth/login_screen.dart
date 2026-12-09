@@ -1745,13 +1745,9 @@ class _LoginScreenState extends State<LoginScreen> {
                     const SizedBox(height: 6),
                     GestureDetector(
                       onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) =>
-                                const GuruNavigation(initialIndex: 0),
-                          ),
-                        );
+                        setState(() {
+                          _isLogin = true;
+                        });
                       },
                       child: Text(
                         'Masuk dengan NIP di sini →',

@@ -689,11 +689,9 @@ class BackendConfig {
             .select()
             .order('created_at', ascending: true);
         final list = List<Map<String, dynamic>>.from(rows);
-        if (list.isNotEmpty) {
-          await _offlineSync.cacheExamPackages(list);
-          await _offlineSync.setLastSyncNow();
-          return list;
-        }
+        await _offlineSync.cacheExamPackages(list);
+        await _offlineSync.setLastSyncNow();
+        return list;
       }
     } catch (_) {}
 
@@ -713,11 +711,9 @@ class BackendConfig {
               .eq('package_id', packageId)
               .order('order_index', ascending: true);
           final list = List<Map<String, dynamic>>.from(rows);
-          if (list.isNotEmpty) {
-            await _offlineSync.cachePackageQuestions(packageId, list);
-            await _offlineSync.setLastSyncNow();
-            return list.map(UkkQuestion.fromMap).toList();
-          }
+          await _offlineSync.cachePackageQuestions(packageId, list);
+          await _offlineSync.setLastSyncNow();
+          return list.map(UkkQuestion.fromMap).toList();
         }
       } catch (_) {}
 
