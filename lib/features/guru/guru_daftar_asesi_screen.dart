@@ -7,6 +7,7 @@ import 'package:ukkmate/core/utils/date_formatter.dart';
 import 'package:ukkmate/features/chatbot/chatbot_screen.dart';
 import 'package:ukkmate/features/guru/guru_bank_soal_screen.dart';
 import 'package:ukkmate/features/guru/guru_dashboard_screen.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class GuruDaftarAsesiScreen extends StatefulWidget {
   final bool embedded;
@@ -463,6 +464,25 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
                 () => setState(() => _selectedRombel = rombels[i]),
               ),
             ],
+            const SizedBox(width: 8),
+            ActionChip(
+              avatar: const Icon(
+                Icons.add,
+                size: 16,
+                color: AppColors.primaryBlue,
+              ),
+              label: const Text(
+                'Kelas Baru',
+                style: TextStyle(
+                  color: AppColors.primaryBlue,
+                  fontWeight: FontWeight.bold,
+                  fontSize: 12,
+                ),
+              ),
+              backgroundColor: AppColors.infoBlueBg,
+              side: BorderSide.none,
+              onPressed: _showCreateClassDialog,
+            ),
           ],
         ),
       ),
@@ -842,7 +862,7 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
               const SizedBox(width: 10),
               Expanded(
                 child: ElevatedButton(
-                  onPressed: () => _showStudentProgressDialog(name, results),
+                  onPressed: () => _showStudentProgressDialog(student, name, results),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primaryBlue,
                     foregroundColor: Colors.white,
@@ -908,31 +928,246 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
     controller.dispose();
   }
 
-  void _showStudentProgressDialog(
+  Future<void> _showCreateClassDialog() async {
+    final nameController = TextEditingController();
+    String selectedMajor = 'TKJ';
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Buat Kelas Baru'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: nameController,
+                decoration: const InputDecoration(
+                  labelText: 'Nama Kelas',
+                  hintText: 'Contoh: XII TKJ 1',
+                ),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: selectedMajor,
+                decoration: const InputDecoration(labelText: 'Jurusan'),
+                items: const [
+                  DropdownMenuItem(value: 'RPL', child: Text('RPL')),
+                  DropdownMenuItem(value: 'TKJ', child: Text('TKJ')),
+                ],
+                onChanged: (v) {
+                  if (v != null) setDialogState(() => selectedMajor = v);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                try {
+                  await BackendConfig().createClass(
+                    name: nameController.text,
+                    major: selectedMajor,
+                  );
+                  if (!ctx.mounted) return;
+                  Navigator.pop(ctx);
+                  await _loadData(showFeedback: false);
+                } catch (e) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Gagal membuat kelas: $e'),
+                      backgroundColor: AppColors.errorRed,
+                    ),
+                  );
+                }
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    nameController.dispose();
+  }
+
+  Future<void> _showAssignClassDialog(Map<String, dynamic> student) async {
+    final currentClass = _studentClassLabel(student);
+    final classController = TextEditingController(
+      text: currentClass == 'Belum ada kelas' ? '' : currentClass,
+    );
+    String selectedMajor =
+        (student['major'] as String?)?.toUpperCase() == 'TKJ' ? 'TKJ' : 'RPL';
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text('Atur Kelas • ${student['nama'] ?? 'Siswa'}'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextField(
+                controller: classController,
+                decoration: const InputDecoration(
+                  labelText: 'Nama Kelas',
+                  hintText: 'Contoh: XII TKJ 1',
+                ),
+              ),
+              const SizedBox(height: 10),
+              DropdownButtonFormField<String>(
+                initialValue: selectedMajor,
+                decoration: const InputDecoration(labelText: 'Jurusan'),
+                items: const [
+                  DropdownMenuItem(value: 'RPL', child: Text('RPL')),
+                  DropdownMenuItem(value: 'TKJ', child: Text('TKJ')),
+                ],
+                onChanged: (v) {
+                  if (v != null) setDialogState(() => selectedMajor = v);
+                },
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                try {
+                  final targetName = classController.text.trim();
+                  String? matchingClassId;
+                  for (final c in _classes) {
+                    if ((c['name'] as String?)?.toLowerCase() ==
+                        targetName.toLowerCase()) {
+                      matchingClassId = c['id']?.toString();
+                      break;
+                    }
+                  }
+                  await BackendConfig().assignStudentToClass(
+                    studentId: student['id'].toString(),
+                    classId: matchingClassId,
+                    className: targetName,
+                    major: selectedMajor,
+                  );
+                  if (!ctx.mounted) return;
+                  Navigator.pop(ctx);
+                  await _loadData(showFeedback: false);
+                } catch (e) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Gagal memperbarui kelas: $e'),
+                      backgroundColor: AppColors.errorRed,
+                    ),
+                  );
+                }
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        ),
+      ),
+    );
+    classController.dispose();
+  }
+
+  Future<void> _showStudentProgressDialog(
+    Map<String, dynamic> student,
     String name,
     List<Map<String, dynamic>> results,
-  ) {
-    showDialog<void>(
+  ) async {
+    final tasks = await BackendConfig().fetchStudentTasksForGuru(
+      student['id'].toString(),
+    );
+    if (!mounted) return;
+
+    await showDialog<void>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: Text('Riwayat CBT — $name'),
-        content: results.isEmpty
-            ? const Text('Siswa ini belum memiliki hasil ujian tersimpan.')
-            : Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  for (final r in results.take(5))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Text(
-                        '• ${r['package_title'] ?? 'Simulasi'}: ${r['score'] ?? 0}/100',
-                        style: AppTextStyles.caption,
-                      ),
-                    ),
-                ],
+        title: Text('Detail Progres — $name'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Riwayat CBT',
+                style: AppTextStyles.caption.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
               ),
+              const SizedBox(height: 6),
+              if (results.isEmpty)
+                const Text('Belum ada hasil ujian tersimpan.')
+              else
+                for (final r in results.take(5))
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 6),
+                    child: Text(
+                      '• ${r['package_title'] ?? 'Simulasi'}: ${r['score'] ?? 0}/100',
+                      style: AppTextStyles.caption,
+                    ),
+                  ),
+              const Divider(height: 16),
+              Text(
+                'Tugas & Berkas Dikumpulkan (${tasks.length})',
+                style: AppTextStyles.caption.copyWith(
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 6),
+              if (tasks.isEmpty)
+                Text('Belum ada tugas.', style: AppTextStyles.caption)
+              else
+                for (final t in tasks.take(5)) ...[
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          '• ${t['title'] ?? '-'} (${t['status'] ?? 'pending'})',
+                          style: AppTextStyles.caption,
+                        ),
+                      ),
+                      if ((t['submission_path'] as String?)?.isNotEmpty == true)
+                        TextButton(
+                          onPressed: () async {
+                            try {
+                              final url = await BackendConfig()
+                                  .createStorageDownloadUrl(
+                                    bucket: 'assignments',
+                                    path: t['submission_path'] as String,
+                                  );
+                              await launchUrl(
+                                Uri.parse(url),
+                                mode: LaunchMode.externalApplication,
+                              );
+                            } catch (_) {}
+                          },
+                          child: const Text(
+                            'Unduh',
+                            style: TextStyle(fontSize: 11),
+                          ),
+                        ),
+                    ],
+                  ),
+                ],
+            ],
+          ),
+        ),
         actions: [
+          TextButton(
+            onPressed: () {
+              Navigator.pop(ctx);
+              _showAssignClassDialog(student);
+            },
+            child: const Text('Atur Kelas'),
+          ),
           TextButton(
             onPressed: () => Navigator.pop(ctx),
             child: const Text('Tutup'),

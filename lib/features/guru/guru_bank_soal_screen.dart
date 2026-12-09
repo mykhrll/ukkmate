@@ -90,10 +90,45 @@ class _GuruBankSoalScreenState extends State<GuruBankSoalScreen> {
                 _buildTopHeroCard(totalQuestions),
                 _buildFilterChips(),
                 const SizedBox(height: 16),
-                for (final pkg in filtered) ...[
-                  _buildPackageCard(pkg),
-                  const SizedBox(height: 16),
-                ],
+                if (filtered.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: AppColors.borderLight),
+                      ),
+                      child: Column(
+                        children: [
+                          const Icon(
+                            Icons.quiz_outlined,
+                            size: 36,
+                            color: AppColors.textSecondary,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Belum ada paket soal di kategori ini.',
+                            style: AppTextStyles.subtitle2,
+                            textAlign: TextAlign.center,
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Klik "Buat Paket Baru" untuk membuat paket ujian lalu tambahkan butir soalnya.',
+                            style: AppTextStyles.caption,
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else
+                  for (final pkg in filtered) ...[
+                    _buildPackageCard(pkg),
+                    const SizedBox(height: 16),
+                  ],
                 const SizedBox(height: 4),
                 _buildDistribusiLabCard(),
                 const SizedBox(height: 16),
@@ -275,6 +310,26 @@ class _GuruBankSoalScreenState extends State<GuruBankSoalScreen> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                onPressed: _showManageMaterialsDialog,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.primaryGreen,
+                  side: const BorderSide(color: AppColors.primaryGreen),
+                  padding: const EdgeInsets.symmetric(vertical: 10),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                icon: const Icon(Icons.menu_book_outlined, size: 16),
+                label: const Text(
+                  'Kelola Materi Kejuruan (RPL & TKJ)',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11),
+                ),
+              ),
             ),
           ],
         ),
@@ -490,6 +545,337 @@ class _GuruBankSoalScreenState extends State<GuruBankSoalScreen> {
                   ),
                 ),
               ],
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _showAddQuestionDialog(id, title),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.primaryBlue,
+                      side: const BorderSide(color: AppColors.primaryBlue),
+                      padding: const EdgeInsets.symmetric(vertical: 8),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    icon: const Icon(Icons.add, size: 15),
+                    label: const Text(
+                      'Tambah Soal',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton(
+                  tooltip: 'Hapus Paket',
+                  onPressed: () => _confirmDeletePackage(id, title),
+                  icon: const Icon(
+                    Icons.delete_outline,
+                    color: AppColors.errorRed,
+                    size: 20,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _showAddQuestionDialog(String packageId, String packageTitle) async {
+    final questionController = TextEditingController();
+    final optControllers = List.generate(5, (_) => TextEditingController());
+    final explanationController = TextEditingController();
+    int correctIndex = 0;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text('Tambah Soal • $packageTitle'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: questionController,
+                  maxLines: 3,
+                  decoration: const InputDecoration(labelText: 'Teks Pertanyaan'),
+                ),
+                const SizedBox(height: 8),
+                for (int i = 0; i < 5; i++) ...[
+                  TextField(
+                    controller: optControllers[i],
+                    decoration: InputDecoration(
+                      labelText:
+                          'Opsi ${String.fromCharCode(65 + i)}${i < 2 ? ' *' : ' (opsional)'}',
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                ],
+                DropdownButtonFormField<int>(
+                  initialValue: correctIndex,
+                  decoration: const InputDecoration(labelText: 'Kunci Jawaban'),
+                  items: [
+                    for (int i = 0; i < 5; i++)
+                      DropdownMenuItem(
+                        value: i,
+                        child: Text('Opsi ${String.fromCharCode(65 + i)}'),
+                      ),
+                  ],
+                  onChanged: (v) {
+                    if (v != null) setDialogState(() => correctIndex = v);
+                  },
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: explanationController,
+                  maxLines: 2,
+                  decoration: const InputDecoration(labelText: 'Pembahasan'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () async {
+                final options = optControllers
+                    .map((c) => c.text.trim())
+                    .where((t) => t.isNotEmpty)
+                    .toList();
+                if (questionController.text.trim().isEmpty ||
+                    options.length < 2 ||
+                    correctIndex >= options.length) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text(
+                        'Isi pertanyaan, minimal 2 opsi, dan pilih kunci jawaban yang terisi.',
+                      ),
+                      backgroundColor: AppColors.errorRed,
+                    ),
+                  );
+                  return;
+                }
+                try {
+                  await BackendConfig().addQuestionToPackage(
+                    packageId: packageId,
+                    questionText: questionController.text,
+                    options: options,
+                    correctIndex: correctIndex,
+                    explanation: explanationController.text,
+                  );
+                  if (!ctx.mounted) return;
+                  Navigator.pop(ctx);
+                  await _loadPackages(showFeedback: false);
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    const SnackBar(
+                      content: Text('Butir soal berhasil ditambahkan ke Supabase.'),
+                      backgroundColor: AppColors.primaryGreen,
+                    ),
+                  );
+                } catch (e) {
+                  if (!mounted) return;
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text('Gagal menambah soal: $e'),
+                      backgroundColor: AppColors.errorRed,
+                    ),
+                  );
+                }
+              },
+              child: const Text('Simpan Soal'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _confirmDeletePackage(String packageId, String title) async {
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Paket Soal?'),
+        content: Text('Paket "$title" beserta seluruh soalnya akan dihapus.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.errorRed),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirm != true) return;
+    try {
+      await BackendConfig().deleteExamPackage(packageId);
+      await _loadPackages(showFeedback: false);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menghapus paket: $e'),
+          backgroundColor: AppColors.errorRed,
+        ),
+      );
+    }
+  }
+
+  Future<void> _showManageMaterialsDialog() async {
+    final titleController = TextEditingController();
+    final contentController = TextEditingController();
+    final linkController = TextEditingController();
+    String selectedCategory = 'Pemrograman Web (RPL)';
+    List<Map<String, dynamic>> materials = const [];
+    try {
+      materials = await BackendConfig().fetchMaterials();
+    } catch (_) {}
+    if (!mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Kelola Materi Kejuruan'),
+          content: SizedBox(
+            width: 340,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  TextField(
+                    controller: titleController,
+                    decoration: const InputDecoration(labelText: 'Judul Materi'),
+                  ),
+                  const SizedBox(height: 8),
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedCategory,
+                    decoration: const InputDecoration(labelText: 'Kategori'),
+                    items: const [
+                      DropdownMenuItem(
+                        value: 'Pemrograman Web (RPL)',
+                        child: Text('Pemrograman Web (RPL)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'Basis Data (RPL)',
+                        child: Text('Basis Data (RPL)'),
+                      ),
+                      DropdownMenuItem(
+                        value: 'Jaringan Komputer (TKJ)',
+                        child: Text('Jaringan Komputer (TKJ)'),
+                      ),
+                    ],
+                    onChanged: (v) {
+                      if (v != null) setDialogState(() => selectedCategory = v);
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: contentController,
+                    maxLines: 2,
+                    decoration: const InputDecoration(
+                      labelText: 'Ringkasan Materi',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  TextField(
+                    controller: linkController,
+                    decoration: const InputDecoration(
+                      labelText: 'Tautan Video / PDF (opsional)',
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () async {
+                        try {
+                          await BackendConfig().createMaterial(
+                            title: titleController.text,
+                            category: selectedCategory,
+                            content: contentController.text,
+                            link: linkController.text,
+                          );
+                          titleController.clear();
+                          contentController.clear();
+                          linkController.clear();
+                          final updated =
+                              await BackendConfig().fetchMaterials();
+                          setDialogState(() => materials = updated);
+                        } catch (e) {
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Gagal menyimpan materi: $e'),
+                              backgroundColor: AppColors.errorRed,
+                            ),
+                          );
+                        }
+                      },
+                      child: const Text('Terbitkan Materi'),
+                    ),
+                  ),
+                  const Divider(height: 20),
+                  Text(
+                    'Materi Tersimpan (${materials.length})',
+                    style: AppTextStyles.caption.copyWith(
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  if (materials.isEmpty)
+                    Text('Belum ada materi.', style: AppTextStyles.caption)
+                  else
+                    for (final m in materials.take(6))
+                      ListTile(
+                        dense: true,
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(
+                          m['title']?.toString() ?? '-',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        subtitle: Text(m['category']?.toString() ?? ''),
+                        trailing: IconButton(
+                          icon: const Icon(
+                            Icons.delete_outline,
+                            size: 18,
+                            color: AppColors.errorRed,
+                          ),
+                          onPressed: () async {
+                            final mid = m['id']?.toString() ?? '';
+                            if (mid.isEmpty) return;
+                            await BackendConfig().deleteMaterial(mid);
+                            final updated =
+                                await BackendConfig().fetchMaterials();
+                            setDialogState(() => materials = updated);
+                          },
+                        ),
+                      ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Tutup'),
             ),
           ],
         ),

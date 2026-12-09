@@ -929,6 +929,171 @@ class BackendConfig {
     return _offlineSync.getPresensiRecords();
   }
 
+  Future<Map<String, dynamic>> createClass({
+    required String name,
+    required String major,
+    String academicYear = '2026/2027',
+  }) async {
+    final trimmedName = name.trim();
+    if (trimmedName.isEmpty) {
+      throw ArgumentError('Nama kelas tidak boleh kosong.');
+    }
+    if (!_initialized || currentUser == null) {
+      throw StateError('Masuk sebagai guru untuk membuat kelas baru.');
+    }
+    final profile = await getCurrentProfile();
+    final inserted = await client
+        .from('classes')
+        .insert({
+          'name': trimmedName,
+          'major': major.trim().toUpperCase(),
+          'academic_year': academicYear.trim(),
+          if (profile?['id'] != null) 'teacher_id': profile!['id'],
+        })
+        .select()
+        .single();
+    return Map<String, dynamic>.from(inserted);
+  }
+
+  Future<void> assignStudentToClass({
+    required String studentId,
+    String? classId,
+    required String className,
+    String? major,
+  }) async {
+    if (!_initialized || currentUser == null) {
+      throw StateError('Masuk sebagai guru untuk mengatur kelas siswa.');
+    }
+    await client.from('users').update({
+      'class_name': className.trim(),
+      if (major != null && major.trim().isNotEmpty)
+        'major': major.trim().toUpperCase(),
+    }).eq('id', studentId);
+
+    if (classId != null && classId.isNotEmpty) {
+      await client.from('class_members').upsert({
+        'class_id': classId,
+        'student_id': studentId,
+      }, onConflict: 'class_id,student_id');
+    }
+  }
+
+  Future<Map<String, dynamic>> createMaterial({
+    required String title,
+    required String category,
+    required String content,
+    String? link,
+  }) async {
+    final trimmedTitle = title.trim();
+    final trimmedContent = content.trim();
+    if (trimmedTitle.isEmpty || trimmedContent.isEmpty) {
+      throw ArgumentError('Judul dan ringkasan materi wajib diisi.');
+    }
+    if (!_initialized || currentUser == null) {
+      throw StateError('Masuk sebagai guru untuk menerbitkan materi.');
+    }
+    final payload = <String, dynamic>{
+      'title': trimmedTitle,
+      'category': category.trim(),
+      'content': trimmedContent,
+      if (link != null && link.trim().isNotEmpty) 'link': link.trim(),
+    };
+    final inserted = await client
+        .from('materials')
+        .insert(payload)
+        .select()
+        .single();
+    final current = await _offlineSync.getCachedMaterials();
+    await _offlineSync.cacheMaterials([inserted, ...current]);
+    return Map<String, dynamic>.from(inserted);
+  }
+
+  Future<void> deleteMaterial(String materialId) async {
+    if (!_initialized || currentUser == null) {
+      throw StateError('Masuk sebagai guru untuk menghapus materi.');
+    }
+    await client.from('materials').delete().eq('id', materialId);
+    final current = await _offlineSync.getCachedMaterials();
+    await _offlineSync.cacheMaterials(
+      current.where((m) => m['id']?.toString() != materialId).toList(),
+    );
+  }
+
+  Future<Map<String, dynamic>> addQuestionToPackage({
+    required String packageId,
+    required String questionText,
+    required List<String> options,
+    required int correctIndex,
+    String? explanation,
+  }) async {
+    final trimmedQ = questionText.trim();
+    final cleanedOpts = options.map((e) => e.trim()).where((e) => e.isNotEmpty).toList();
+    if (trimmedQ.isEmpty || cleanedOpts.length < 2) {
+      throw ArgumentError('Pertanyaan dan minimal 2 pilihan jawaban wajib diisi.');
+    }
+    if (correctIndex < 0 || correctIndex >= cleanedOpts.length) {
+      throw ArgumentError('Indeks kunci jawaban tidak valid.');
+    }
+    if (!_initialized || currentUser == null) {
+      throw StateError('Masuk sebagai guru untuk menambahkan soal.');
+    }
+
+    final existing = await client
+        .from('questions')
+        .select('id')
+        .eq('package_id', packageId);
+    final nextOrder = (existing as List).length + 1;
+
+    final inserted = await client
+        .from('questions')
+        .insert({
+          'package_id': packageId,
+          'question_text': trimmedQ,
+          'options': cleanedOpts,
+          'correct_index': correctIndex,
+          'explanation': (explanation ?? '').trim(),
+          'order_index': nextOrder,
+        })
+        .select()
+        .single();
+
+    await client
+        .from('exam_packages')
+        .update({'question_count': nextOrder})
+        .eq('id', packageId);
+
+    final cachedQ = await _offlineSync.getCachedPackageQuestions(packageId);
+    await _offlineSync.cachePackageQuestions(packageId, [...cachedQ, inserted]);
+    return Map<String, dynamic>.from(inserted);
+  }
+
+  Future<void> deleteExamPackage(String packageId) async {
+    if (!_initialized || currentUser == null) {
+      throw StateError('Masuk sebagai guru untuk menghapus paket soal.');
+    }
+    await client.from('exam_packages').delete().eq('id', packageId);
+    final current = await _offlineSync.getCachedExamPackages();
+    await _offlineSync.cacheExamPackages(
+      current.where((p) => p['id']?.toString() != packageId).toList(),
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> fetchStudentTasksForGuru(
+    String studentId,
+  ) async {
+    if (!_initialized || currentUser == null) return const [];
+    try {
+      final rows = await client
+          .from('tasks')
+          .select()
+          .eq('user_id', studentId)
+          .order('created_at', ascending: false);
+      return List<Map<String, dynamic>>.from(rows);
+    } catch (_) {
+      return const [];
+    }
+  }
+
   String get connectionStatusText {
     return _initialized
         ? 'Firebase Auth + Supabase • ${AppVersion.name}'

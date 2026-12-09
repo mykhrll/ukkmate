@@ -378,4 +378,44 @@ void main() {
       expect(await cookieService.getAccountSession(), isNull);
     },
   );
+
+  testWidgets(
+    'Minggu ke-10: GuruBankSoalScreen & GuruDaftarAsesiScreen membuka dialog Kelola Materi, Tambah Soal, dan Kelas Baru',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+
+      await tester.pumpWidget(
+        const MaterialApp(home: GuruBankSoalScreen(embedded: true)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(
+        find.text('Kelola Materi Kejuruan (RPL & TKJ)'),
+        findsOneWidget,
+      );
+      expect(find.text('Tambah Soal'), findsWidgets);
+
+      await tester.ensureVisible(
+        find.text('Kelola Materi Kejuruan (RPL & TKJ)'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kelola Materi Kejuruan (RPL & TKJ)'));
+      await tester.pumpAndSettle();
+      expect(find.text('Kelola Materi Kejuruan'), findsOneWidget);
+      await tester.tap(find.text('Tutup'));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        const MaterialApp(home: GuruDaftarAsesiScreen(embedded: true)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kelas Baru'), findsOneWidget);
+      await tester.ensureVisible(find.text('Kelas Baru'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kelas Baru'));
+      await tester.pumpAndSettle();
+      expect(find.text('Buat Kelas Baru'), findsOneWidget);
+    },
+  );
 }
