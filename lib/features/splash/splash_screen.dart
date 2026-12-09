@@ -89,19 +89,38 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   Widget build(BuildContext context) {
+    final isDark =
+        MediaQuery.platformBrightnessOf(context) == Brightness.dark ||
+        Theme.of(context).brightness == Brightness.dark;
+
+    final gradientColors = isDark
+        ? const [
+            Color(0xFF0F1523),
+            AppColors.backgroundDark,
+            Color(0xFF132247),
+          ]
+        : const [
+            Colors.white,
+            AppColors.backgroundLight,
+            Color(0xFFE3ECFC),
+          ];
+    final titleColor = isDark ? Colors.white : AppColors.textPrimary;
+    final subtitleColor = isDark
+        ? Colors.white.withValues(alpha: 0.72)
+        : AppColors.textSecondary;
+    final progressBg = isDark
+        ? Colors.white.withValues(alpha: 0.12)
+        : AppColors.primaryBlue.withValues(alpha: 0.14);
+
     return Scaffold(
       body: Container(
         width: double.infinity,
         height: double.infinity,
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           gradient: LinearGradient(
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
-            colors: [
-              Color(0xFF0F1523),
-              AppColors.backgroundDark,
-              Color(0xFF132247),
-            ],
+            colors: gradientColors,
           ),
         ),
         child: SafeArea(
@@ -117,10 +136,14 @@ class _SplashScreenState extends State<SplashScreen>
                     padding: const EdgeInsets.all(14),
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(28),
-                      color: Colors.white.withValues(alpha: 0.06),
+                      color: isDark
+                          ? Colors.white.withValues(alpha: 0.06)
+                          : Colors.white,
                       boxShadow: [
                         BoxShadow(
-                          color: AppColors.primaryBlue.withValues(alpha: 0.35),
+                          color: AppColors.primaryBlue.withValues(
+                            alpha: isDark ? 0.35 : 0.18,
+                          ),
                           blurRadius: 36,
                           spreadRadius: 4,
                         ),
@@ -133,10 +156,10 @@ class _SplashScreenState extends State<SplashScreen>
                         width: 96,
                         height: 96,
                         fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => const Icon(
+                        errorBuilder: (_, __, ___) => Icon(
                           Icons.school_rounded,
                           size: 80,
-                          color: Colors.white,
+                          color: titleColor,
                         ),
                       ),
                     ),
@@ -153,7 +176,7 @@ class _SplashScreenState extends State<SplashScreen>
                       Text(
                         'UKKMate',
                         style: AppTextStyles.headline1.copyWith(
-                          color: Colors.white,
+                          color: titleColor,
                           fontSize: 30,
                           letterSpacing: 0.8,
                         ),
@@ -162,7 +185,7 @@ class _SplashScreenState extends State<SplashScreen>
                       Text(
                         'Simulasi & Bank Soal Uji Kompetensi Keahlian',
                         style: AppTextStyles.caption.copyWith(
-                          color: Colors.white.withValues(alpha: 0.72),
+                          color: subtitleColor,
                           fontSize: 12,
                           letterSpacing: 0.2,
                         ),
@@ -182,7 +205,7 @@ class _SplashScreenState extends State<SplashScreen>
                       child: LinearProgressIndicator(
                         value: _progressAnimation.value,
                         minHeight: 4,
-                        backgroundColor: Colors.white.withValues(alpha: 0.12),
+                        backgroundColor: progressBg,
                         valueColor: const AlwaysStoppedAnimation<Color>(
                           AppColors.primaryBlue,
                         ),
