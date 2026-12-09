@@ -56,7 +56,7 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
 
 ---
 
-## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.23)
+## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.25)
 
 1. **Splash Screen Animasi Kode Murni (v0.2.14 — Diperbarui di Minggu ke-8):**
    - Mengganti pemutar video MP4 (`video_player`) dengan animasi Flutter murni berbasis `AnimationController` dan `CurvedAnimation` (`ScaleTransition`, `FadeTransition`, `SlideTransition`, dan *progress bar* halus berdurasi ~2.3 detik).
@@ -195,6 +195,10 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
     - Menambahkan migration `202612090002_week10_guru_crud_and_storage.sql` untuk izin tulis/hapus guru pada `materials`, `exam_packages`, `questions`, `classes`, serta policy Storage upload `materials` dan baca/unduh `assignments` bagi guru.
     - Menambahkan `createClass()`, `assignStudentToClass()`, `createMaterial()`, `deleteMaterial()`, `addQuestionToPackage()`, `deleteExamPackage()`, dan `fetchStudentTasksForGuru()` pada `BackendConfig`.
     - Menambahkan fitur **Kelola Materi Kejuruan (RPL & TKJ)**, **Tambah Soal** pilihan ganda per paket, **Hapus Paket**, *empty state* bank soal, pembuatan **Kelas Baru**, pengaturan kelas/jurusan siswa, serta pratinjau/unduh berkas tugas siswa (`assignments`) pada Portal Guru.
+
+28. **Tema Aplikasi (Terang/Gelap/Sistem) & Splash Screen Adaptif (v0.2.24 – v0.2.25+37 — Minggu ke-10):**
+    - Menambahkan `ThemeService` (`SharedPreferences` + `ValueNotifier<ThemeMode>`) dan konfigurasi `darkTheme` serta `themeMode` pada `MaterialApp` (`main.dart`).
+    - Memperbarui `SplashScreen` agar otomatis mengikuti tema terang (latar putih–biru muda) atau gelap (navy gelap), serta menambahkan menu **Tema Aplikasi (`Ikuti Sistem` / `Terang` / `Gelap`)** di `ProfileScreen` dan `GuruPengaturanScreen`.
 
 ---
 
