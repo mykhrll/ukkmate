@@ -6,7 +6,7 @@
 **NPM:** 2413025012  
 **Program Studi:** Pendidikan Teknologi Informasi  
 **Judul Aplikasi:** UKKMate: Aplikasi Simulasi dan Bank Soal Uji Kompetensi Keahlian untuk Siswa SMK  
-**Versi Saat Ini:** v0.2.23+35 (Minggu ke-10: Portal Guru CRUD Penuh — Kelola Materi, Tambah Soal, Kelas Baru, & Unduh Tugas Siswa)
+**Versi Saat Ini:** v0.2.24+36 (Minggu ke-10: Portal Guru CRUD Penuh & Splash Screen Adaptif Terang/Gelap)
 **Tautan Repositori:** https://github.com/mykhrll/ukkmate  
 
 ---
