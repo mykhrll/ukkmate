@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:ukkmate/core/constants/app_version.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
+import 'package:ukkmate/core/theme/theme_service.dart';
 import 'package:ukkmate/core/utils/date_formatter.dart';
 import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/features/auth/login_screen.dart';
@@ -516,6 +517,23 @@ class _GuruPengaturanScreenState extends State<GuruPengaturanScreen> {
             onTap: () {
               GuruNavigation.startTour(context);
             },
+          ),
+          const Divider(height: 1),
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: ThemeService().themeModeNotifier,
+            builder: (context, mode, _) => ListTile(
+              leading: const Icon(
+                Icons.brightness_6_outlined,
+                color: AppColors.primaryBlue,
+              ),
+              title: Text('Tema Aplikasi', style: AppTextStyles.bodyText1),
+              subtitle: Text(
+                'Mode saat ini: ${ThemeService().labelFor(mode)}',
+                style: AppTextStyles.caption,
+              ),
+              trailing: const Icon(Icons.arrow_forward_ios, size: 14),
+              onTap: () => ThemeService().showThemePickerDialog(context),
+            ),
           ),
           const Divider(height: 1),
           ListTile(

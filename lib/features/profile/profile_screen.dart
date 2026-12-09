@@ -4,6 +4,7 @@ import 'package:ukkmate/core/constants/app_version.dart';
 import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
+import 'package:ukkmate/core/theme/theme_service.dart';
 import 'package:ukkmate/core/widgets/custom_card.dart';
 import 'package:ukkmate/core/widgets/status_badge.dart';
 import 'package:ukkmate/features/auth/login_screen.dart';
@@ -292,6 +293,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
               );
             },
+          ),
+          const Divider(height: 16),
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: ThemeService().themeModeNotifier,
+            builder: (context, mode, _) => SettingsItem(
+              icon: Icons.brightness_6_outlined,
+              title: 'Tema Aplikasi',
+              subtitle: 'Mode saat ini: ${ThemeService().labelFor(mode)}',
+              onTap: () => ThemeService().showThemePickerDialog(context),
+            ),
           ),
 
           const Divider(height: 16),

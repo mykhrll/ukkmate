@@ -5,6 +5,7 @@ import 'package:ukkmate/core/config/env_config.dart';
 import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/services/offline_sync_service.dart';
 import 'package:ukkmate/core/services/session_cookie_service.dart';
+import 'package:ukkmate/core/theme/theme_service.dart';
 import 'package:ukkmate/features/exam/exam_result_screen.dart';
 import 'package:ukkmate/features/exam/exam_session_screen.dart';
 import 'package:ukkmate/features/guru/guru_bank_soal_screen.dart';
@@ -416,6 +417,11 @@ void main() {
       await tester.tap(find.text('Kelas Baru'));
       await tester.pumpAndSettle();
       expect(find.text('Buat Kelas Baru'), findsOneWidget);
+
+      await ThemeService().setThemeMode(ThemeMode.light);
+      expect(ThemeService().currentMode, ThemeMode.light);
+      await ThemeService().setThemeMode(ThemeMode.dark);
+      expect(ThemeService().currentMode, ThemeMode.dark);
     },
   );
 }
