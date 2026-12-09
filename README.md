@@ -56,7 +56,7 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
 
 ---
 
-## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.20)
+## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.22)
 
 1. **Splash Screen Animasi Kode Murni (v0.2.14 — Diperbarui di Minggu ke-8):**
    - Mengganti pemutar video MP4 (`video_player`) dengan animasi Flutter murni berbasis `AnimationController` dan `CurvedAnimation` (`ScaleTransition`, `FadeTransition`, `SlideTransition`, dan *progress bar* halus berdurasi ~2.3 detik).
@@ -186,6 +186,10 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
 25. **Dukungan Lintas Platform Web App (Cookies), Android, iOS, & Perbaikan Warning Build (v0.2.20+32):**
     - Menambahkan `SessionCookieService` (conditional import `session_cookie_web.dart` via `package:web` `document.cookie` di Web serta `SharedPreferences` persisten di Android & iOS) yang otomatis menyimpan dan membersihkan sesi akun di `BackendConfig`.
     - Memperbarui manifest PWA `web/manifest.json`, menambahkan izin kamera/galeri iOS (`NSCameraUsageDescription`, `NSPhotoLibraryUsageDescription`) pada `ios/Runner/Info.plist`, menambahkan flag `--enable-native-access=ALL-UNNAMED` di `android/gradle.properties`, dan menaikkan `mobile_scanner` ke `^7.0.0`.
+
+26. **Penyempurnaan Portal Guru, Pemilih Jurusan Profil, & Sinkronisasi Bank Soal (v0.2.21 – v0.2.22+34 — Minggu ke-9):**
+    - Menambahkan pemilih **Kompetensi Keahlian (`RPL` / `TKJ`)** di `ProfilSiswaScreen` (`BackendConfig.updateProfile`) agar akun siswa lama dapat langsung memperbarui jurusannya.
+    - Memperbaiki tautan *"Masuk dengan NIP di sini →"* di `LoginScreen` agar menuju form login terpadu (bukan *bypass* langsung ke Portal Guru), mengubah warna header Portal Guru menjadi `AppColors.primaryBlue`, menghubungkan `GuruPengaturanScreen` ke profil guru asli di Supabase, menyesuaikan fallback kelas siswa berdasarkan `major` (`XII TKJ 1` / `XII RPL 1`), serta memastikan `fetchExamPackages()` dan `fetchPackageQuestions()` menampilkan daftar kosong jika data di Supabase memang kosong.
 
 ---
 
