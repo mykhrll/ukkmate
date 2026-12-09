@@ -8,7 +8,7 @@
 > **Nama:** Muhamad Khoirul Ramadhan  
 > **NPM:** 2413025012  
 > **Program Studi:** Pendidikan Teknologi Informasi  
-> **Versi Aplikasi:** v0.2.22+34
+> **Versi Aplikasi:** v0.2.23+35
 > **Tautan Repositori:** https://github.com/mykhrll/ukkmate  
 
 ---
@@ -56,7 +56,7 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
 
 ---
 
-## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.22)
+## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.23)
 
 1. **Splash Screen Animasi Kode Murni (v0.2.14 — Diperbarui di Minggu ke-8):**
    - Mengganti pemutar video MP4 (`video_player`) dengan animasi Flutter murni berbasis `AnimationController` dan `CurvedAnimation` (`ScaleTransition`, `FadeTransition`, `SlideTransition`, dan *progress bar* halus berdurasi ~2.3 detik).
@@ -191,6 +191,11 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
     - Menambahkan pemilih **Kompetensi Keahlian (`RPL` / `TKJ`)** di `ProfilSiswaScreen` (`BackendConfig.updateProfile`) agar akun siswa lama dapat langsung memperbarui jurusannya.
     - Memperbaiki tautan *"Masuk dengan NIP di sini →"* di `LoginScreen` agar menuju form login terpadu (bukan *bypass* langsung ke Portal Guru), mengubah warna header Portal Guru menjadi `AppColors.primaryBlue`, menghubungkan `GuruPengaturanScreen` ke profil guru asli di Supabase, menyesuaikan fallback kelas siswa berdasarkan `major` (`XII TKJ 1` / `XII RPL 1`), serta memastikan `fetchExamPackages()` dan `fetchPackageQuestions()` menampilkan daftar kosong jika data di Supabase memang kosong.
 
+27. **Portal Guru CRUD Penuh: Kelola Materi, Tambah Soal, Kelas Baru, & Unduh Tugas (v0.2.23+35 — Minggu ke-10):**
+    - Menambahkan migration `202612090002_week10_guru_crud_and_storage.sql` untuk izin tulis/hapus guru pada `materials`, `exam_packages`, `questions`, `classes`, serta policy Storage upload `materials` dan baca/unduh `assignments` bagi guru.
+    - Menambahkan `createClass()`, `assignStudentToClass()`, `createMaterial()`, `deleteMaterial()`, `addQuestionToPackage()`, `deleteExamPackage()`, dan `fetchStudentTasksForGuru()` pada `BackendConfig`.
+    - Menambahkan fitur **Kelola Materi Kejuruan (RPL & TKJ)**, **Tambah Soal** pilihan ganda per paket, **Hapus Paket**, *empty state* bank soal, pembuatan **Kelas Baru**, pengaturan kelas/jurusan siswa, serta pratinjau/unduh berkas tugas siswa (`assignments`) pada Portal Guru.
+
 ---
 
 ## 📂 Struktur Arsitektur Direktori
@@ -270,7 +275,7 @@ flutter pub get
 
 ### Konfigurasi Supabase Flutter
 - Simpan Project URL dan publishable key di `BackendConfig`; publishable key memang ditujukan untuk aplikasi client.
-- Jalankan migration `202611120001_profile_signup_metadata.sql`, `202611120002_firebase_auth_bridge.sql`, `202611270001_week8_exam_results_and_tasks_fix.sql`, `202612020001_week9_exam_packages_and_questions.sql`, `202612020002_week9_guru_classes_and_rls.sql`, `202612080001_week9_presensi_qr.sql`, dan `202612090001_week9_nisn_nip_major_auth.sql` dari folder `supabase/migrations/` melalui **Supabase → SQL Editor**.
+- Jalankan migration `202611120001_profile_signup_metadata.sql`, `202611120002_firebase_auth_bridge.sql`, `202611270001_week8_exam_results_and_tasks_fix.sql`, `202612020001_week9_exam_packages_and_questions.sql`, `202612020002_week9_guru_classes_and_rls.sql`, `202612080001_week9_presensi_qr.sql`, `202612090001_week9_nisn_nip_major_auth.sql`, dan `202612090002_week10_guru_crud_and_storage.sql` dari folder `supabase/migrations/` melalui **Supabase → SQL Editor**.
 - **Cara Admin Menambahkan NIP Guru (Firebase + Supabase):**
   1. Buka **Firebase Console → Authentication → Users → Add user**, masukkan email guru (misal `guru.rpl@smkn1.sch.id`) dan kata sandi awal, lalu salin **User UID** (`firebase_uid`).
   2. Buka **Supabase Dashboard → SQL Editor**, jalankan query `insert into public.users (firebase_uid, email, nama, nip, role, major) values ('<FIREBASE_UID>', 'guru.rpl@smkn1.sch.id', 'Nama Guru', '198501012010011001', 'guru', 'RPL') on conflict (firebase_uid) where firebase_uid is not null do update set nip = excluded.nip, role = 'guru', nama = excluded.nama, email = excluded.email, major = excluded.major;`.
