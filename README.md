@@ -56,7 +56,7 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
 
 ---
 
-## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.25)
+## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.27)
 
 1. **Splash Screen Animasi Kode Murni (v0.2.14 — Diperbarui di Minggu ke-8):**
    - Mengganti pemutar video MP4 (`video_player`) dengan animasi Flutter murni berbasis `AnimationController` dan `CurvedAnimation` (`ScaleTransition`, `FadeTransition`, `SlideTransition`, dan *progress bar* halus berdurasi ~2.3 detik).
@@ -199,6 +199,11 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
 28. **Tema Aplikasi (Terang/Gelap/Sistem) & Splash Screen Adaptif (v0.2.24 – v0.2.25+37 — Minggu ke-10):**
     - Menambahkan `ThemeService` (`SharedPreferences` + `ValueNotifier<ThemeMode>`) dan konfigurasi `darkTheme` serta `themeMode` pada `MaterialApp` (`main.dart`).
     - Memperbarui `SplashScreen` agar otomatis mengikuti tema terang (latar putih–biru muda) atau gelap (navy gelap), serta menambahkan menu **Tema Aplikasi (`Ikuti Sistem` / `Terang` / `Gelap`)** di `ProfileScreen` dan `GuruPengaturanScreen`.
+
+29. **Mode Gelap Adaptif Menyeluruh, Perbaikan Kontras Input, Detail Google Sign-In, & Autofill Login (v0.2.26 – v0.2.27+39 — Minggu ke-10):**
+    - Menambahkan helper warna adaptif (`AppColors.adaptiveBg`, `adaptiveCard`, `adaptiveSurface`, `adaptiveTextPrimary`, `adaptiveTextSecondary`, `adaptiveBorder`), memperbarui `CustomCard`, `darkTheme` di `main.dart`, serta layar siswa & Portal Guru agar mode gelap berfungsi penuh dan teks input selalu kontras.
+    - Memperbaiki `_authErrorMessage()` pada `LoginScreen` agar menampilkan kode/detail error spesifik Google Sign-In, Firebase, dan Supabase.
+    - Menambahkan `AutofillGroup` (`AutofillHints.username`/`email` & `password`), centang **Ingat Email / NISN / NIP di perangkat ini**, serta `saveLastLoginIdentifier()`/`getLastLoginIdentifier()` di `SessionCookieService` (cookie 30 hari di Web + `SharedPreferences` di Android & iOS).
 
 ---
 
