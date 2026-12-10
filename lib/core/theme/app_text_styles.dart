@@ -6,43 +6,36 @@ class AppTextStyles {
   static TextStyle headline1 = GoogleFonts.inter(
     fontSize: 24,
     fontWeight: FontWeight.bold,
-    color: AppColors.textPrimary,
   );
 
   static TextStyle headline2 = GoogleFonts.inter(
     fontSize: 20,
     fontWeight: FontWeight.bold,
-    color: AppColors.textPrimary,
   );
 
   static TextStyle headline3 = GoogleFonts.inter(
     fontSize: 18,
     fontWeight: FontWeight.bold,
-    color: AppColors.textPrimary,
   );
 
   static TextStyle subtitle1 = GoogleFonts.inter(
     fontSize: 16,
     fontWeight: FontWeight.w600,
-    color: AppColors.textPrimary,
   );
 
   static TextStyle subtitle2 = GoogleFonts.inter(
     fontSize: 14,
     fontWeight: FontWeight.w600,
-    color: AppColors.textPrimary,
   );
 
   static TextStyle bodyText1 = GoogleFonts.inter(
     fontSize: 14,
     fontWeight: FontWeight.normal,
-    color: AppColors.textPrimary,
   );
 
   static TextStyle bodyText = GoogleFonts.inter(
     fontSize: 14,
     fontWeight: FontWeight.normal,
-    color: AppColors.textPrimary,
   );
 
   static TextStyle bodyText2 = GoogleFonts.inter(

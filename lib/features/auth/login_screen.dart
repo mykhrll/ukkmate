@@ -658,9 +658,9 @@ class _LoginScreenState extends State<LoginScreen> {
         children: [
         Row(
           children: [
-            const Icon(
+            Icon(
               Icons.badge_outlined,
-              color: AppColors.textPrimary,
+              color: AppColors.adaptiveTextPrimary(context),
               size: 20,
             ),
             const SizedBox(width: 8),
@@ -733,9 +733,9 @@ class _LoginScreenState extends State<LoginScreen> {
           children: [
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.vpn_key_outlined,
-                  color: AppColors.textPrimary,
+                  color: AppColors.adaptiveTextPrimary(context),
                   size: 20,
                 ),
                 const SizedBox(width: 8),
