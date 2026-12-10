@@ -77,7 +77,7 @@ class _GuruBankSoalScreenState extends State<GuruBankSoalScreen> {
     );
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.adaptiveBg(context),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () => _loadPackages(showFeedback: true),

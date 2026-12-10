@@ -44,8 +44,27 @@ class MyApp extends StatelessWidget {
           theme: ThemeData(
             colorScheme: ColorScheme.fromSeed(seedColor: AppColors.primaryBlue),
             scaffoldBackgroundColor: AppColors.backgroundLight,
+            cardColor: AppColors.cardWhite,
             useMaterial3: true,
-            textTheme: baseLightText,
+            textTheme: baseLightText.apply(
+              bodyColor: AppColors.textPrimary,
+              displayColor: AppColors.textPrimary,
+            ),
+            inputDecorationTheme: InputDecorationTheme(
+              filled: true,
+              fillColor: const Color(0xFFF8FAFC),
+              hintStyle: const TextStyle(color: AppColors.textSecondary),
+              labelStyle: const TextStyle(color: AppColors.textSecondary),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: AppColors.borderLight),
+              ),
+            ),
+            appBarTheme: const AppBarTheme(
+              backgroundColor: Colors.white,
+              foregroundColor: AppColors.textPrimary,
+              elevation: 0,
+            ),
           ),
           darkTheme: ThemeData(
             brightness: Brightness.dark,
@@ -54,8 +73,36 @@ class MyApp extends StatelessWidget {
               brightness: Brightness.dark,
             ),
             scaffoldBackgroundColor: AppColors.backgroundDark,
+            cardColor: const Color(0xFF1E2436),
+            canvasColor: const Color(0xFF1E2436),
+            dialogTheme: const DialogThemeData(
+              backgroundColor: Color(0xFF1E2436),
+            ),
+            bottomNavigationBarTheme: const BottomNavigationBarThemeData(
+              backgroundColor: Color(0xFF1E2436),
+              selectedItemColor: AppColors.primaryBlue,
+              unselectedItemColor: Color(0xFF9CA3AF),
+            ),
+            inputDecorationTheme: InputDecorationTheme(
+              filled: true,
+              fillColor: const Color(0xFF252D44),
+              hintStyle: const TextStyle(color: Color(0xFF9CA3AF)),
+              labelStyle: const TextStyle(color: Color(0xFFCBD5E1)),
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(10),
+                borderSide: const BorderSide(color: Color(0xFF334155)),
+              ),
+            ),
+            appBarTheme: const AppBarTheme(
+              backgroundColor: Color(0xFF1E2436),
+              foregroundColor: Colors.white,
+              elevation: 0,
+            ),
             useMaterial3: true,
-            textTheme: baseDarkText,
+            textTheme: baseDarkText.apply(
+              bodyColor: Colors.white,
+              displayColor: Colors.white,
+            ),
           ),
           builder: (context, child) {
             if (kIsWeb) {

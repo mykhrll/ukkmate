@@ -157,7 +157,7 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
     });
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.adaptiveBg(context),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () => _loadData(showFeedback: true),

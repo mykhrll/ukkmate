@@ -127,7 +127,7 @@ class _LatihanScreenState extends State<LatihanScreen> {
               .round();
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.adaptiveBg(context),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: () => _loadCatalogData(showFeedback: true),

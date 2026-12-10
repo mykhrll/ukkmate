@@ -109,7 +109,7 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
         : '${((readyCount / students.length) * 100).toStringAsFixed(1)}%';
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.adaptiveBg(context),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _loadDashboard,

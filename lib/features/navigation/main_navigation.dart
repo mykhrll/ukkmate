@@ -202,7 +202,7 @@ class _MainNavigationState extends State<MainNavigation>
                 });
               },
               type: BottomNavigationBarType.fixed,
-              backgroundColor: Colors.white,
+              backgroundColor: AppColors.adaptiveCard(context),
               elevation: 0,
               selectedItemColor: AppColors.primaryBlue,
               unselectedItemColor: AppColors.textSecondary,

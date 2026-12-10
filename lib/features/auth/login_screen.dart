@@ -111,15 +111,24 @@ class _LoginScreenState extends State<LoginScreen> {
       };
     }
 
-    if (error is PlatformException &&
-        (error.message?.contains('10') ?? false)) {
-      return 'Google menolak konfigurasi aplikasi. SHA-1 debug sudah diperbarui; '
-          'pasang APK terbaru. Jika tetap gagal, pastikan provider Google aktif '
-          'di Firebase Authentication.';
+    if (error is PlatformException) {
+      final msg = '${error.code} ${error.message ?? ''}'.trim();
+      if (msg.contains('10') || msg.contains('sign_in_failed')) {
+        return 'Google Sign-In gagal ($msg). Pastikan SHA-1 signing certificate '
+            '& Web Client ID di Firebase/google-services.json cocok dengan APK ini.';
+      }
+      return 'Gagal $action ($msg).';
     }
 
-    return 'Gagal $action. Periksa koneksi dan konfigurasi Firebase/Supabase, '
-        'lalu coba lagi.';
+    if (error is StateError) {
+      return error.message;
+    }
+
+    if (error is PostgrestException) {
+      return 'Gagal $action di Supabase (${error.code ?? error.message}).';
+    }
+
+    return 'Gagal $action: $error';
   }
 
   Future<void> _openForCurrentUser({String? role}) async {
@@ -236,7 +245,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.adaptiveBg(context),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 24.0),
@@ -347,9 +356,9 @@ class _LoginScreenState extends State<LoginScreen> {
     return Container(
       height: 52,
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -587,9 +596,11 @@ class _LoginScreenState extends State<LoginScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderLight.withValues(alpha: 0.5)),
+        border: Border.all(
+          color: AppColors.adaptiveBorder(context).withValues(alpha: 0.5),
+        ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -674,10 +685,13 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 8),
         TextField(
           controller: _loginIdController,
+          style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
           decoration: InputDecoration(
-            hintText: 'Masukkan email yang terdaftar',
+            filled: true,
+            fillColor: AppColors.adaptiveSurface(context),
+            hintText: 'Masukkan Email, 10 digit NISN, atau 18 digit NIP',
             hintStyle: AppTextStyles.bodyText1.copyWith(
-              color: AppColors.textSecondary.withValues(alpha: 0.5),
+              color: AppColors.adaptiveTextSecondary(context),
             ),
             prefixIcon: const Icon(Icons.pin_outlined),
             border: OutlineInputBorder(
@@ -730,10 +744,13 @@ class _LoginScreenState extends State<LoginScreen> {
         TextField(
           controller: _loginPasswordController,
           obscureText: _obscureLoginPassword,
+          style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
           decoration: InputDecoration(
+            filled: true,
+            fillColor: AppColors.adaptiveSurface(context),
             hintText: 'Masukkan kata sandi akun',
             hintStyle: AppTextStyles.bodyText1.copyWith(
-              color: AppColors.textSecondary.withValues(alpha: 0.5),
+              color: AppColors.adaptiveTextSecondary(context),
             ),
             prefixIcon: const Icon(Icons.lock_outline),
             suffixIcon: IconButton(

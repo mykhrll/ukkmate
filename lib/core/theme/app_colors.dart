@@ -26,4 +26,25 @@ class AppColors {
   
   static const Color infoBlueBg = Color(0xFFE0F2FE);
   static const Color infoBlueText = Color(0xFF0369A1);
+
+  static bool isDark(BuildContext context) =>
+      Theme.of(context).brightness == Brightness.dark;
+
+  static Color adaptiveBg(BuildContext context) =>
+      isDark(context) ? backgroundDark : backgroundLight;
+
+  static Color adaptiveCard(BuildContext context) =>
+      isDark(context) ? const Color(0xFF1E2436) : cardWhite;
+
+  static Color adaptiveSurface(BuildContext context) =>
+      isDark(context) ? const Color(0xFF252D44) : const Color(0xFFF8FAFC);
+
+  static Color adaptiveTextPrimary(BuildContext context) =>
+      isDark(context) ? Colors.white : textPrimary;
+
+  static Color adaptiveTextSecondary(BuildContext context) =>
+      isDark(context) ? const Color(0xFF9CA3AF) : textSecondary;
+
+  static Color adaptiveBorder(BuildContext context) =>
+      isDark(context) ? const Color(0xFF334155) : borderLight;
 }

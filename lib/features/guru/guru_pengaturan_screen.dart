@@ -146,7 +146,7 @@ class _GuruPengaturanScreenState extends State<GuruPengaturanScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.adaptiveBg(context),
       appBar: AppBar(
         backgroundColor: Colors.white,
         elevation: 0,

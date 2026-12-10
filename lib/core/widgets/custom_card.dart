@@ -12,7 +12,7 @@ class CustomCard extends StatelessWidget {
     super.key,
     required this.child,
     this.padding = const EdgeInsets.all(16),
-    this.backgroundColor = AppColors.cardWhite,
+    this.backgroundColor,
     this.border,
     this.onTap,
   });
@@ -22,9 +22,9 @@ class CustomCard extends StatelessWidget {
     final Widget card = Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: backgroundColor,
+        color: backgroundColor ?? AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(16),
-        border: border ?? Border.all(color: AppColors.borderLight),
+        border: border ?? Border.all(color: AppColors.adaptiveBorder(context)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),

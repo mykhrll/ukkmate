@@ -136,11 +136,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.adaptiveBg(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.adaptiveCard(context),
         elevation: 0,
-        title: Text('Profil Siswa', style: AppTextStyles.headline3),
+        title: Text(
+          'Profil Siswa',
+          style: AppTextStyles.headline3.copyWith(
+            color: AppColors.adaptiveTextPrimary(context),
+          ),
+        ),
         centerTitle: true,
       ),
       body: SingleChildScrollView(

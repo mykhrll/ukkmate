@@ -60,7 +60,7 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
               .round();
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.adaptiveBg(context),
       body: SafeArea(
         child: RefreshIndicator(
           onRefresh: _loadHistory,
