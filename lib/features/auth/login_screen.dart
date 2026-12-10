@@ -7,6 +7,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
 import 'package:ukkmate/core/services/backend_config.dart';
+import 'package:ukkmate/core/services/session_cookie_service.dart';
 import 'package:ukkmate/features/guru/guru_navigation.dart';
 import 'package:ukkmate/features/navigation/main_navigation.dart';
 
@@ -24,6 +25,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscureRegisterPassword = true;
   bool _obscureRegisterConfirmPassword = true;
   bool _agreeTerms = false;
+  bool _rememberIdentifier = true;
   bool _isSubmitting = false;
   bool _waitingForOAuth = false;
   bool _didNavigate = false;
@@ -46,12 +48,21 @@ class _LoginScreenState extends State<LoginScreen> {
   void initState() {
     super.initState();
     _isLogin = widget.initialIsLogin;
+    _loadRememberedIdentifier();
     if (BackendConfig().isInitialized) {
       _authSubscription = BackendConfig().authStateChanges.listen((user) {
         if (user != null && !_isSubmitting && !_waitingForOAuth) {
           unawaited(_openForCurrentUser());
         }
       });
+    }
+  }
+
+  Future<void> _loadRememberedIdentifier() async {
+    final saved = await SessionCookieService().getLastLoginIdentifier();
+    if (!mounted || saved == null) return;
+    if (_loginIdController.text.isEmpty) {
+      setState(() => _loginIdController.text = saved);
     }
   }
 
@@ -182,6 +193,12 @@ class _LoginScreenState extends State<LoginScreen> {
         email: identifier,
         password: password,
       );
+      TextInput.finishAutofillContext();
+      if (_rememberIdentifier) {
+        await SessionCookieService().saveLastLoginIdentifier(identifier);
+      } else {
+        await SessionCookieService().clearLastLoginIdentifier();
+      }
       await _openForCurrentUser(role: role);
     } catch (error) {
       _showAuthMessage(_authErrorMessage(error, action: 'masuk'));
@@ -635,9 +652,10 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildLoginForm() {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
+    return AutofillGroup(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
         Row(
           children: [
             const Icon(
@@ -685,6 +703,7 @@ class _LoginScreenState extends State<LoginScreen> {
         const SizedBox(height: 8),
         TextField(
           controller: _loginIdController,
+          autofillHints: const [AutofillHints.username, AutofillHints.email],
           style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
           decoration: InputDecoration(
             filled: true,
@@ -744,6 +763,7 @@ class _LoginScreenState extends State<LoginScreen> {
         TextField(
           controller: _loginPasswordController,
           obscureText: _obscureLoginPassword,
+          autofillHints: const [AutofillHints.password],
           style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
           decoration: InputDecoration(
             filled: true,
@@ -779,7 +799,35 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            SizedBox(
+              width: 24,
+              height: 24,
+              child: Checkbox(
+                value: _rememberIdentifier,
+                onChanged: (v) =>
+                    setState(() => _rememberIdentifier = v ?? true),
+                activeColor: AppColors.primaryBlue,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: GestureDetector(
+                onTap: () =>
+                    setState(() => _rememberIdentifier = !_rememberIdentifier),
+                child: Text(
+                  'Ingat Email / NISN / NIP di perangkat ini',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.adaptiveTextSecondary(context),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
         SizedBox(
           width: double.infinity,
           child: ElevatedButton(
@@ -803,6 +851,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         _buildGoogleButton(isLogin: true),
       ],
+      ),
     );
   }
 

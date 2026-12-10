@@ -377,6 +377,11 @@ void main() {
 
       await cookieService.clearAccountSession();
       expect(await cookieService.getAccountSession(), isNull);
+
+      await cookieService.saveLastLoginIdentifier('198501012010011001');
+      expect(await cookieService.getLastLoginIdentifier(), '198501012010011001');
+      await cookieService.clearLastLoginIdentifier();
+      expect(await cookieService.getLastLoginIdentifier(), isNull);
     },
   );
 
