@@ -478,6 +478,28 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(find.text('FAQ & Kendala Umum'), findsOneWidget);
+
+      expect(
+        BackendConfig.defaultAvatarAsset('P'),
+        'assets/pp_default_perempuan.jpg',
+      );
+      expect(
+        BackendConfig.defaultAvatarAsset('L'),
+        'assets/pp_default_laki-laki.jpg',
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(theme: ThemeData.dark(), home: const ChatBotScreen()),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.tune));
+      await tester.pumpAndSettle();
+      expect(find.text('Pengaturan Model AI Gemini'), findsOneWidget);
+      await tester.tap(find.text('Selesai'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byIcon(Icons.history));
+      await tester.pumpAndSettle();
+      expect(find.text('Riwayat Obrolan AI'), findsOneWidget);
     },
   );
 }

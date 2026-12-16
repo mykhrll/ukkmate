@@ -30,6 +30,7 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _waitingForOAuth = false;
   bool _didNavigate = false;
   String _selectedMajor = 'RPL';
+  String _selectedGender = 'L';
   StreamSubscription? _authSubscription;
 
   final TextEditingController _nisnController = TextEditingController();
@@ -240,6 +241,7 @@ class _LoginScreenState extends State<LoginScreen> {
         password: password,
         confirmPassword: confirm,
         major: _selectedMajor,
+        jenisKelamin: _selectedGender,
       );
       if (!mounted) return;
       if (hasSession) {
@@ -1190,9 +1192,9 @@ class _LoginScreenState extends State<LoginScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.primaryBlue.withValues(alpha: 0.1)),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -1227,24 +1229,27 @@ class _LoginScreenState extends State<LoginScreen> {
                   controller: _nisnController,
                   keyboardType: TextInputType.number,
                   maxLength: 10,
+                  style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
                   onChanged: (val) => setState(() {}),
                   decoration: InputDecoration(
+                    filled: true,
+                    fillColor: AppColors.adaptiveSurface(context),
                     counterText: '',
                     hintText: 'Contoh: 0064829102',
                     hintStyle: AppTextStyles.bodyText1.copyWith(
-                      color: AppColors.textSecondary.withValues(alpha: 0.5),
+                      color: AppColors.adaptiveTextSecondary(context),
                     ),
                     prefixIcon: const Icon(Icons.badge_outlined),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderLight,
+                      borderSide: BorderSide(
+                        color: AppColors.adaptiveBorder(context),
                       ),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(8),
-                      borderSide: const BorderSide(
-                        color: AppColors.borderLight,
+                      borderSide: BorderSide(
+                        color: AppColors.adaptiveBorder(context),
                       ),
                     ),
                   ),
@@ -1252,15 +1257,34 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(width: 12),
               ElevatedButton.icon(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: Text(
-                        'Validasi Dapodik belum terhubung. NISN akan disimpan ke profil akun.',
-                      ),
-                      backgroundColor: AppColors.warningOrange,
-                    ),
-                  );
+                onPressed: () async {
+                  final nisn = _nisnController.text.trim();
+                  if (!RegExp(r'^\d{10}$').hasMatch(nisn)) {
+                    _showAuthMessage('Masukkan 10 digit NISN terlebih dahulu.');
+                    return;
+                  }
+                  final found = await BackendConfig().lookupNisnRegistry(nisn);
+                  if (!mounted) return;
+                  if (found != null) {
+                    setState(() {
+                      if ((found['nama'] as String?)?.isNotEmpty == true) {
+                        _registerNameController.text = found['nama'] as String;
+                      }
+                      final m = (found['major'] as String?)?.toUpperCase();
+                      if (m == 'RPL' || m == 'TKJ') _selectedMajor = m!;
+                      final g = (found['jenis_kelamin'] as String?)?.toUpperCase();
+                      if (g == 'L' || g == 'P') _selectedGender = g!;
+                    });
+                    _showAuthMessage(
+                      'Data NISN ditemukan: ${found['nama']} (${found['major']} • ${found['jenis_kelamin'] == 'P' ? 'Perempuan' : 'Laki-laki'}).',
+                      isError: false,
+                    );
+                  } else {
+                    _showAuthMessage(
+                      'NISN belum terdaftar di tabel sekolah. Silakan pilih Jurusan & Jenis Kelamin secara manual.',
+                      isError: false,
+                    );
+                  }
                 },
                 icon: const Icon(
                   Icons.check_circle_outline,
@@ -1308,12 +1332,12 @@ class _LoginScreenState extends State<LoginScreen> {
                     selected: _selectedMajor == major,
                     onSelected: (_) => setState(() => _selectedMajor = major),
                     selectedColor: AppColors.primaryBlue,
-                    backgroundColor: Colors.white,
+                    backgroundColor: AppColors.adaptiveSurface(context),
                     showCheckmark: false,
                     labelStyle: TextStyle(
                       color: _selectedMajor == major
                           ? Colors.white
-                          : AppColors.textPrimary,
+                          : AppColors.adaptiveTextPrimary(context),
                       fontWeight: FontWeight.bold,
                       fontSize: 12,
                     ),
@@ -1322,7 +1346,47 @@ class _LoginScreenState extends State<LoginScreen> {
                       side: BorderSide(
                         color: _selectedMajor == major
                             ? AppColors.primaryBlue
-                            : AppColors.borderLight,
+                            : AppColors.adaptiveBorder(context),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 16),
+          Text('Jenis Kelamin *', style: AppTextStyles.subtitle2),
+          const SizedBox(height: 8),
+          Row(
+            children: [
+              for (final gender in const ['L', 'P']) ...[
+                if (gender == 'P') const SizedBox(width: 10),
+                Expanded(
+                  child: ChoiceChip(
+                    label: Center(
+                      child: Text(
+                        gender == 'L' ? 'Laki-laki' : 'Perempuan',
+                      ),
+                    ),
+                    selected: _selectedGender == gender,
+                    onSelected: (_) =>
+                        setState(() => _selectedGender = gender),
+                    selectedColor: AppColors.primaryBlue,
+                    backgroundColor: AppColors.adaptiveSurface(context),
+                    showCheckmark: false,
+                    labelStyle: TextStyle(
+                      color: _selectedGender == gender
+                          ? Colors.white
+                          : AppColors.adaptiveTextPrimary(context),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 12,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                      side: BorderSide(
+                        color: _selectedGender == gender
+                            ? AppColors.primaryBlue
+                            : AppColors.adaptiveBorder(context),
                       ),
                     ),
                   ),

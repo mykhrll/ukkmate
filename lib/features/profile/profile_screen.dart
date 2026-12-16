@@ -188,8 +188,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _buildProfileHeader(Map<String, dynamic>? profile) {
     final avatarUrl = profile?['avatar_url'] as String?;
+    final gender = profile?['jenis_kelamin'] as String?;
     final ImageProvider<Object> avatar = avatarUrl == null
-        ? const AssetImage('assets/pp_default_laki-laki.jpg')
+        ? AssetImage(BackendConfig.defaultAvatarAsset(gender))
         : NetworkImage(avatarUrl);
     return Column(
       children: [

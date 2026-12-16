@@ -53,6 +53,14 @@ class BackendConfig {
   String get firebaseProjectId => EnvConfig.firebaseProjectId;
   String get appVersion => AppVersion.full;
 
+  static String defaultAvatarAsset(String? gender) {
+    final g = (gender ?? '').trim().toUpperCase();
+    if (g == 'P' || g == 'PEREMPUAN' || g == 'F') {
+      return 'assets/pp_default_perempuan.jpg';
+    }
+    return 'assets/pp_default_laki-laki.jpg';
+  }
+
   Future<void> initialize() async {
     if (_initialized) return;
     await EnvConfig.load();
@@ -74,6 +82,7 @@ class BackendConfig {
     String? nisn,
     String? nama,
     String? major,
+    String? jenisKelamin,
   }) async {
     final user = currentUser;
     if (user == null) {
@@ -96,6 +105,7 @@ class BackendConfig {
               'nama': nama ?? user.displayName ?? '',
               if (nisn != null) 'nisn': nisn,
               if (major != null) 'major': major,
+              if (jenisKelamin != null) 'jenis_kelamin': jenisKelamin,
             })
             .select()
             .single();
@@ -107,6 +117,9 @@ class BackendConfig {
         }
         if (nama != null && profile['nama'] != nama) updates['nama'] = nama;
         if (major != null && profile['major'] != major) updates['major'] = major;
+        if (jenisKelamin != null && profile['jenis_kelamin'] != jenisKelamin) {
+          updates['jenis_kelamin'] = jenisKelamin;
+        }
         if (updates.isNotEmpty) {
           await client.from('users').update(updates).eq('id', profile['id']);
           profile = {...profile, ...updates};
@@ -138,6 +151,7 @@ class BackendConfig {
     required String nama,
     String? nisn,
     String? major,
+    String? jenisKelamin,
   }) async {
     final trimmedNama = nama.trim();
     if (trimmedNama.isEmpty) {
@@ -152,6 +166,9 @@ class BackendConfig {
     final normalizedMajor = major == null || major.trim().isEmpty
         ? null
         : (major.trim().toUpperCase() == 'TKJ' ? 'TKJ' : 'RPL');
+    final normalizedGender = jenisKelamin == null || jenisKelamin.trim().isEmpty
+        ? null
+        : (jenisKelamin.trim().toUpperCase().startsWith('P') ? 'P' : 'L');
 
     final current = await getCurrentProfile();
     final updatedLocal = <String, dynamic>{
@@ -159,6 +176,7 @@ class BackendConfig {
       'nama': trimmedNama,
       if (trimmedNisn != null && trimmedNisn.isNotEmpty) 'nisn': trimmedNisn,
       if (normalizedMajor != null) 'major': normalizedMajor,
+      if (normalizedGender != null) 'jenis_kelamin': normalizedGender,
     };
     await _offlineSync.cacheProfile(updatedLocal);
 
@@ -173,6 +191,7 @@ class BackendConfig {
           'nama': trimmedNama,
           if (trimmedNisn != null && trimmedNisn.isNotEmpty) 'nisn': trimmedNisn,
           if (normalizedMajor != null) 'major': normalizedMajor,
+          if (normalizedGender != null) 'jenis_kelamin': normalizedGender,
         };
         await client.from('users').update(payload).eq('id', profileId);
         await _offlineSync.setLastSyncNow();
@@ -185,6 +204,7 @@ class BackendConfig {
           'nama': trimmedNama,
           if (trimmedNisn != null && trimmedNisn.isNotEmpty) 'nisn': trimmedNisn,
           if (normalizedMajor != null) 'major': normalizedMajor,
+          if (normalizedGender != null) 'jenis_kelamin': normalizedGender,
         },
       );
     }
@@ -252,6 +272,7 @@ class BackendConfig {
     required String password,
     required String confirmPassword,
     String major = 'RPL',
+    String jenisKelamin = 'L',
   }) async {
     if (password != confirmPassword) {
       throw ArgumentError('Konfirmasi kata sandi tidak cocok.');
@@ -260,6 +281,8 @@ class BackendConfig {
       throw ArgumentError('Kata sandi minimal 8 karakter.');
     }
     final normalizedMajor = major.trim().toUpperCase() == 'TKJ' ? 'TKJ' : 'RPL';
+    final normalizedGender =
+        jenisKelamin.trim().toUpperCase().startsWith('P') ? 'P' : 'L';
 
     final response = await _firebaseAuth.createUserWithEmailAndPassword(
       email: email,
@@ -270,8 +293,54 @@ class BackendConfig {
       nisn: nisn,
       nama: nama,
       major: normalizedMajor,
+      jenisKelamin: normalizedGender,
     );
     return response.user != null;
+  }
+
+  Future<Map<String, dynamic>?> lookupNisnRegistry(String nisn) async {
+    final trimmed = nisn.trim();
+    if (!RegExp(r'^\d{10}$').hasMatch(trimmed) || !_initialized) return null;
+    try {
+      final res = await client.rpc(
+        'lookup_nisn_registry',
+        params: {'p_nisn': trimmed},
+      );
+      if (res is Map) return Map<String, dynamic>.from(res);
+    } catch (_) {}
+    return null;
+  }
+
+  Future<String> sendGeminiChat({
+    required String prompt,
+    required String model,
+    required String thinkingLevel,
+    List<Map<String, dynamic>> history = const [],
+    List<Map<String, dynamic>> attachments = const [],
+    Map<String, dynamic> userContext = const {},
+  }) async {
+    if (!_initialized) {
+      throw StateError('Supabase belum terinisialisasi.');
+    }
+    final response = await client.functions.invoke(
+      'gemini-chat',
+      body: {
+        'prompt': prompt,
+        'model': model,
+        'thinkingLevel': thinkingLevel,
+        'history': history,
+        'attachments': attachments,
+        'userContext': userContext,
+      },
+    );
+    final data = response.data;
+    if (data is Map && data['reply'] is String) {
+      return data['reply'] as String;
+    }
+    if (data is Map && data['error'] != null) {
+      throw StateError(data['error'].toString());
+    }
+    throw StateError('Respons Gemini tidak dikenali.');
   }
 
   Future<void> sendPasswordResetEmail(String email) async {

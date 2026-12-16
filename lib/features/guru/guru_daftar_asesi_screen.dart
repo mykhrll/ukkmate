@@ -578,9 +578,9 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -612,9 +612,9 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.adaptiveCard(context),
           borderRadius: BorderRadius.circular(10),
-          border: Border.all(color: AppColors.borderLight),
+          border: Border.all(color: AppColors.adaptiveBorder(context)),
         ),
         child: TextField(
           controller: _searchController,
@@ -767,9 +767,9 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
       margin: const EdgeInsets.symmetric(horizontal: 16),
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -777,9 +777,13 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 radius: 22,
-                backgroundImage: AssetImage('assets/pp_default_laki-laki.jpg'),
+                backgroundImage: AssetImage(
+                  BackendConfig.defaultAvatarAsset(
+                    student['jenis_kelamin'] as String?,
+                  ),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(

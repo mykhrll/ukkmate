@@ -15,6 +15,7 @@ class _ProfilSiswaScreenState extends State<ProfilSiswaScreen> {
   final TextEditingController _nisnController = TextEditingController();
   Map<String, dynamic>? _profile;
   String? _selectedMajor;
+  String? _selectedGender;
   bool _isLoading = true;
   bool _isSaving = false;
 
@@ -42,6 +43,8 @@ class _ProfilSiswaScreenState extends State<ProfilSiswaScreen> {
         _nisnController.text = (profile?['nisn'] as String?) ?? '';
         final major = (profile?['major'] as String?)?.trim().toUpperCase();
         _selectedMajor = (major == 'RPL' || major == 'TKJ') ? major : null;
+        final gender = (profile?['jenis_kelamin'] as String?)?.trim().toUpperCase();
+        _selectedGender = (gender == 'L' || gender == 'P') ? gender : null;
       });
       if (showFeedback) {
         _showMessage(
@@ -65,6 +68,7 @@ class _ProfilSiswaScreenState extends State<ProfilSiswaScreen> {
         nama: _namaController.text,
         nisn: _nisnController.text,
         major: _selectedMajor,
+        jenisKelamin: _selectedGender,
       );
       if (!mounted) return;
       setState(() => _profile = updated);
@@ -93,7 +97,11 @@ class _ProfilSiswaScreenState extends State<ProfilSiswaScreen> {
     final avatarUrl = _profile?['avatar_url'] as String?;
     final ImageProvider<Object> avatar = avatarUrl != null
         ? NetworkImage(avatarUrl)
-        : const AssetImage('assets/pp_default_laki-laki.jpg');
+        : AssetImage(
+            BackendConfig.defaultAvatarAsset(
+              _selectedGender ?? (_profile?['jenis_kelamin'] as String?),
+            ),
+          );
 
     return Scaffold(
       backgroundColor: AppColors.adaptiveBg(context),
@@ -382,12 +390,12 @@ class _ProfilSiswaScreenState extends State<ProfilSiswaScreen> {
                       onSelected: (_) =>
                           setState(() => _selectedMajor = major),
                       selectedColor: AppColors.primaryBlue,
-                      backgroundColor: Colors.white,
+                      backgroundColor: AppColors.adaptiveSurface(context),
                       showCheckmark: false,
                       labelStyle: TextStyle(
                         color: _selectedMajor == major
                             ? Colors.white
-                            : AppColors.textPrimary,
+                            : AppColors.adaptiveTextPrimary(context),
                         fontWeight: FontWeight.bold,
                         fontSize: 12,
                       ),
@@ -396,7 +404,52 @@ class _ProfilSiswaScreenState extends State<ProfilSiswaScreen> {
                         side: BorderSide(
                           color: _selectedMajor == major
                               ? AppColors.primaryBlue
-                              : AppColors.borderLight,
+                              : AppColors.adaptiveBorder(context),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            const SizedBox(height: 14),
+            Text(
+              'Jenis Kelamin',
+              style: AppTextStyles.caption.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Row(
+              children: [
+                for (final gender in const ['L', 'P']) ...[
+                  if (gender == 'P') const SizedBox(width: 10),
+                  Expanded(
+                    child: ChoiceChip(
+                      label: Center(
+                        child: Text(
+                          gender == 'L' ? 'Laki-laki' : 'Perempuan',
+                        ),
+                      ),
+                      selected: _selectedGender == gender,
+                      onSelected: (_) =>
+                          setState(() => _selectedGender = gender),
+                      selectedColor: AppColors.primaryBlue,
+                      backgroundColor: AppColors.adaptiveSurface(context),
+                      showCheckmark: false,
+                      labelStyle: TextStyle(
+                        color: _selectedGender == gender
+                            ? Colors.white
+                            : AppColors.adaptiveTextPrimary(context),
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                        side: BorderSide(
+                          color: _selectedGender == gender
+                              ? AppColors.primaryBlue
+                              : AppColors.adaptiveBorder(context),
                         ),
                       ),
                     ),
