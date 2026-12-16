@@ -105,7 +105,7 @@ class _GuruPresensiScanScreenState extends State<GuruPresensiScanScreen> {
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.all(16),
-              color: Colors.white,
+              color: AppColors.adaptiveCard(context),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
@@ -116,9 +116,9 @@ class _GuruPresensiScanScreenState extends State<GuruPresensiScanScreen> {
                           ? (_lastSynced
                                 ? AppColors.successGreenBg
                                 : AppColors.infoBlueBg)
-                          : AppColors.backgroundLight,
+                          : AppColors.adaptiveBg(context),
                       borderRadius: BorderRadius.circular(10),
-                      border: Border.all(color: AppColors.borderLight),
+                      border: Border.all(color: AppColors.adaptiveBorder(context)),
                     ),
                     child: Column(
                       children: [

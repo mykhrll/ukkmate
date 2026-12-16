@@ -70,12 +70,15 @@ class _StatusSinkronisasiScreenState extends State<StatusSinkronisasiScreen> {
     final pendingCount = stats?.pendingQueueCount ?? 0;
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.adaptiveBg(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.adaptiveCard(context),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+          icon: Icon(
+            Icons.arrow_back,
+            color: AppColors.adaptiveTextPrimary(context),
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         title: Column(

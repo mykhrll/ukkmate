@@ -6,6 +6,8 @@ import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/services/offline_sync_service.dart';
 import 'package:ukkmate/core/services/session_cookie_service.dart';
 import 'package:ukkmate/core/theme/theme_service.dart';
+import 'package:ukkmate/features/bantuan/bantuan_screen.dart';
+import 'package:ukkmate/features/chatbot/chatbot_screen.dart';
 import 'package:ukkmate/features/exam/exam_result_screen.dart';
 import 'package:ukkmate/features/exam/exam_session_screen.dart';
 import 'package:ukkmate/features/guru/guru_bank_soal_screen.dart';
@@ -427,6 +429,55 @@ void main() {
       expect(ThemeService().currentMode, ThemeMode.light);
       await ThemeService().setThemeMode(ThemeMode.dark);
       expect(ThemeService().currentMode, ThemeMode.dark);
+    },
+  );
+
+  testWidgets(
+    'Minggu ke-11 & 12: Kelola Soal guru, Chatbot kontekstual, & mode gelap layar sub-menu',
+    (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await OfflineSyncService().cacheProfile({
+        'id': 'stu-rpl-1',
+        'nama': 'Rina RPL',
+        'role': 'siswa',
+        'major': 'RPL',
+      });
+
+      await tester.pumpWidget(
+        const MaterialApp(home: GuruBankSoalScreen(embedded: true)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Kelola Soal'), findsWidgets);
+      await tester.ensureVisible(find.text('Kelola Soal').first);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Kelola Soal').first);
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Kelola Soal •'), findsOneWidget);
+      await tester.tap(find.text('Tutup'));
+      await tester.pumpAndSettle();
+
+      await tester.pumpWidget(
+        MaterialApp(theme: ThemeData.dark(), home: const ChatBotScreen()),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.byType(TextField),
+        'Bagaimana progres nilai dan jurusan saya?',
+      );
+      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 1200));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Ringkasan Progres Akun Anda'), findsOneWidget);
+      expect(find.textContaining('Rina RPL'), findsOneWidget);
+
+      await tester.pumpWidget(
+        MaterialApp(theme: ThemeData.dark(), home: const BantuanScreen()),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('FAQ & Kendala Umum'), findsOneWidget);
     },
   );
 }

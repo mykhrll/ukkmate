@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
+import 'package:flutter/foundation.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:ukkmate/core/config/env_config.dart';
@@ -280,6 +279,14 @@ class BackendConfig {
   }
 
   Future<String?> signInWithGoogle() async {
+    if (kIsWeb) {
+      final provider = firebase_auth.GoogleAuthProvider();
+      provider.setCustomParameters({'prompt': 'select_account'});
+      final cred = await _firebaseAuth.signInWithPopup(provider);
+      final profile = await getCurrentProfile(nama: cred.user?.displayName);
+      return profile?['role'] as String? ?? 'siswa';
+    }
+
     await _googleSignIn.signOut();
     final account = await _googleSignIn.signIn();
     if (account == null) return null;
@@ -300,7 +307,11 @@ class BackendConfig {
 
   Future<void> signOut() async {
     await _firebaseAuth.signOut();
-    await _googleSignIn.signOut();
+    if (!kIsWeb) {
+      try {
+        await _googleSignIn.signOut();
+      } catch (_) {}
+    }
     await SessionCookieService().clearAccountSession();
     await _offlineSync.clearAll();
   }
@@ -1065,6 +1076,46 @@ class BackendConfig {
     final cachedQ = await _offlineSync.getCachedPackageQuestions(packageId);
     await _offlineSync.cachePackageQuestions(packageId, [...cachedQ, inserted]);
     return Map<String, dynamic>.from(inserted);
+  }
+
+  Future<void> deleteQuestion({
+    required String questionId,
+    required String packageId,
+  }) async {
+    if (!_initialized || currentUser == null) {
+      throw StateError('Masuk sebagai guru untuk menghapus soal.');
+    }
+    await client.from('questions').delete().eq('id', questionId);
+    final remaining = await client
+        .from('questions')
+        .select()
+        .eq('package_id', packageId)
+        .order('order_index', ascending: true);
+    final list = List<Map<String, dynamic>>.from(remaining);
+    await client
+        .from('exam_packages')
+        .update({'question_count': list.length})
+        .eq('id', packageId);
+    await _offlineSync.cachePackageQuestions(packageId, list);
+  }
+
+  Future<String> uploadMaterialFile({
+    required String fileName,
+    required Uint8List bytes,
+    String contentType = 'application/pdf',
+  }) async {
+    if (!_initialized || currentUser == null) {
+      throw StateError('Masuk sebagai guru untuk mengunggah berkas materi.');
+    }
+    final sanitized = fileName.replaceAll(RegExp(r'[^a-zA-Z0-9._-]'), '_');
+    final objectPath =
+        '${DateTime.now().millisecondsSinceEpoch}_$sanitized';
+    await client.storage.from('materials').uploadBinary(
+          objectPath,
+          bytes,
+          fileOptions: FileOptions(contentType: contentType, upsert: true),
+        );
+    return objectPath;
   }
 
   Future<void> deleteExamPackage(String packageId) async {

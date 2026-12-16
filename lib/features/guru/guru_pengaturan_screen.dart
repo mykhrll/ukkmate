@@ -148,7 +148,7 @@ class _GuruPengaturanScreenState extends State<GuruPengaturanScreen> {
     return Scaffold(
       backgroundColor: AppColors.adaptiveBg(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.adaptiveCard(context),
         elevation: 0,
         title: Text(
           'Pengaturan Guru',
@@ -214,9 +214,9 @@ class _GuruPengaturanScreenState extends State<GuruPengaturanScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -307,9 +307,9 @@ class _GuruPengaturanScreenState extends State<GuruPengaturanScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -439,9 +439,9 @@ class _GuruPengaturanScreenState extends State<GuruPengaturanScreen> {
   Widget _buildExamSettingsCard() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         children: [
@@ -494,9 +494,9 @@ class _GuruPengaturanScreenState extends State<GuruPengaturanScreen> {
   Widget _buildSupportCard() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         children: [
@@ -569,7 +569,26 @@ class _GuruPengaturanScreenState extends State<GuruPengaturanScreen> {
               style: AppTextStyles.caption,
             ),
             trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-            onTap: () {},
+            onTap: () {
+              showDialog<void>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Tentang UKKMate Guru'),
+                  content: const Text(
+                    'UKKMate Portal Guru Pendamping\n'
+                    'Versi ${AppVersion.full}\n\n'
+                    'Aplikasi simulasi CBT, bank soal kejuruan RPL & TKJ, '
+                    'presensi QR Code, dan pemantauan kesiapan UKK SMK.',
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Tutup'),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
         ],
       ),
@@ -579,16 +598,16 @@ class _GuruPengaturanScreenState extends State<GuruPengaturanScreen> {
   Widget _buildSecurityCard() {
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         children: [
           ListTile(
-            leading: const Icon(
+            leading: Icon(
               Icons.lock_outline,
-              color: AppColors.textPrimary,
+              color: AppColors.adaptiveTextPrimary(context),
             ),
             title: Text('Ubah Kata Sandi NIP', style: AppTextStyles.bodyText1),
             subtitle: Text(
@@ -596,14 +615,40 @@ class _GuruPengaturanScreenState extends State<GuruPengaturanScreen> {
               style: AppTextStyles.caption,
             ),
             trailing: const Icon(Icons.arrow_forward_ios, size: 14),
-            onTap: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(
-                  content: Text(
-                    'Tautan ubah kata sandi telah dikirim ke email terdaftar Dapodik Anda',
+            onTap: () async {
+              final email =
+                  (_teacherProfile?['email'] as String?)?.trim() ??
+                  BackendConfig().currentUser?.email ??
+                  '';
+              if (email.isEmpty) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Email akun guru belum tersedia.'),
+                    backgroundColor: AppColors.errorRed,
                   ),
-                ),
-              );
+                );
+                return;
+              }
+              try {
+                await BackendConfig().sendPasswordResetEmail(email);
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      'Tautan ubah kata sandi telah dikirim ke $email',
+                    ),
+                    backgroundColor: AppColors.primaryGreen,
+                  ),
+                );
+              } catch (e) {
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Gagal mengirim email reset: $e'),
+                    backgroundColor: AppColors.errorRed,
+                  ),
+                );
+              }
             },
           ),
         ],

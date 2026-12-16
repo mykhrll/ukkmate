@@ -131,7 +131,7 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
                 _buildQuickActions(students, allScores, avgScore),
                 _buildLiveMonitor(students, byStudent),
                 _buildSchoolBanner(),
-                const SizedBox(height: 16),
+                const SizedBox(height: 80),
               ],
             ),
           ),

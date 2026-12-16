@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
 import 'package:ukkmate/core/utils/date_formatter.dart';
@@ -15,6 +16,36 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
   final TextEditingController _textController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   bool _isTyping = false;
+  Map<String, dynamic>? _profile;
+  List<Map<String, dynamic>> _results = const [];
+  List<Map<String, dynamic>> _tasks = const [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadContextData();
+  }
+
+  Future<void> _loadContextData() async {
+    Map<String, dynamic>? profile;
+    List<Map<String, dynamic>> results = const [];
+    List<Map<String, dynamic>> tasks = const [];
+    try {
+      profile = await BackendConfig().getCurrentProfile();
+    } catch (_) {}
+    try {
+      results = await BackendConfig().fetchExamResults();
+    } catch (_) {}
+    try {
+      tasks = await BackendConfig().fetchTasks();
+    } catch (_) {}
+    if (!mounted) return;
+    setState(() {
+      _profile = profile;
+      _results = results;
+      _tasks = tasks;
+    });
+  }
 
   final List<_ChatMessage> _messages = [
     _ChatMessage(
@@ -110,6 +141,28 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     } else if (q.contains('dapodik') || q.contains('sinkron')) {
       return '🔄 **Integrasi Dapodik & Supabase Backend**:\n\n'
           'Data siswa otomatis disinkronkan berdasarkan 10 digit NISN resmi. Nilai simulasi ujian dan asesmen akan tersimpan di database cloud (Supabase) dan dapat diekspor langsung oleh Guru Pendamping ke format Dapodik sekolah.';
+    } else if (q.contains('progres') ||
+        q.contains('nilai') ||
+        q.contains('tugas') ||
+        q.contains('rekomendasi') ||
+        q.contains('jurusan')) {
+      final nama = (_profile?['nama'] as String?)?.trim();
+      final major = (_profile?['major'] as String?)?.trim();
+      final pendingTasks = _tasks
+          .where((t) => (t['status'] as String? ?? 'pending') != 'completed')
+          .length;
+      final scores = _results
+          .map((r) => (r['score'] as num?)?.toDouble() ?? 0)
+          .toList();
+      final avg = scores.isEmpty
+          ? 0.0
+          : scores.reduce((a, b) => a + b) / scores.length;
+
+      return '📊 **Ringkasan Progres Akun Anda${nama != null && nama.isNotEmpty ? ' ($nama)' : ''}**:\n\n'
+          '• **Jurusan Terdaftar:** ${major != null && major.isNotEmpty ? major : 'Belum dipilih (atur di Profil)'}\n'
+          '• **Rerata Nilai CBT:** ${avg.toStringAsFixed(1)}/100 (dari ${scores.length} sesi)\n'
+          '• **Tugas Belum Selesai:** $pendingTasks tugas\n\n'
+          '💡 *Saran*: ${avg < 75 ? 'Fokuskan latihan pada paket studi kasus hingga rerata minimal 75.' : 'Pertahankan konsistensi latihan dan periksa pembahasan soal untuk memantapkan persiapan UKK.'}';
     } else {
       return 'Terima kasih atas pertanyaannya! 💡\n\n'
           'Mengenai "$query", sistem UKKMate terintegrasi dengan modul pembelajaran dan bank soal standar BNSP. Anda dapat mencoba mengerjakan modul latihan terkait di menu **Latihan** atau menghubungi Guru Pendamping Anda untuk sesi bimbingan teknis lab.';
@@ -119,12 +172,15 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.adaptiveBg(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.adaptiveCard(context),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+          icon: Icon(
+            Icons.arrow_back,
+            color: AppColors.adaptiveTextPrimary(context),
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         titleSpacing: 0,
@@ -443,9 +499,11 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         border: Border(
-          top: BorderSide(color: AppColors.borderLight.withValues(alpha: 0.8)),
+          top: BorderSide(
+            color: AppColors.adaptiveBorder(context).withValues(alpha: 0.8),
+          ),
         ),
       ),
       child: SafeArea(
@@ -455,9 +513,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
               child: Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 decoration: BoxDecoration(
-                  color: AppColors.backgroundLight,
+                  color: AppColors.adaptiveBg(context),
                   borderRadius: BorderRadius.circular(24),
-                  border: Border.all(color: AppColors.borderLight),
+                  border: Border.all(color: AppColors.adaptiveBorder(context)),
                 ),
                 child: Row(
                   children: [

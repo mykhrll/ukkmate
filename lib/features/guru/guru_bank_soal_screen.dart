@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
@@ -571,6 +572,29 @@ class _GuruBankSoalScreenState extends State<GuruBankSoalScreen> {
                   ),
                 ),
                 const SizedBox(width: 8),
+                OutlinedButton.icon(
+                  onPressed: () => _showManageQuestionsDialog(id, title),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.primaryGreen,
+                    side: const BorderSide(color: AppColors.primaryGreen),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 8,
+                    ),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                  ),
+                  icon: const Icon(Icons.list_alt_outlined, size: 15),
+                  label: const Text(
+                    'Kelola Soal',
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 11,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 4),
                 IconButton(
                   tooltip: 'Hapus Paket',
                   onPressed: () => _confirmDeletePackage(id, title),
@@ -702,6 +726,81 @@ class _GuruBankSoalScreenState extends State<GuruBankSoalScreen> {
     );
   }
 
+  Future<void> _showManageQuestionsDialog(
+    String packageId,
+    String packageTitle,
+  ) async {
+    var questions = await BackendConfig().fetchPackageQuestions(packageId);
+    if (!mounted) return;
+
+    await showDialog<void>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: Text('Kelola Soal • $packageTitle'),
+          content: SizedBox(
+            width: 340,
+            child: questions.isEmpty
+                ? const Text('Belum ada butir soal pada paket ini.')
+                : SingleChildScrollView(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        for (int i = 0; i < questions.length; i++)
+                          ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              '${i + 1}. ${questions[i].questionText}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            subtitle: Text(
+                              'Kunci: Opsi ${String.fromCharCode(65 + questions[i].correctIndex)}',
+                            ),
+                            trailing: IconButton(
+                              icon: const Icon(
+                                Icons.delete_outline,
+                                size: 18,
+                                color: AppColors.errorRed,
+                              ),
+                              onPressed: () async {
+                                try {
+                                  await BackendConfig().deleteQuestion(
+                                    questionId: questions[i].id,
+                                    packageId: packageId,
+                                  );
+                                  final updated = await BackendConfig()
+                                      .fetchPackageQuestions(packageId);
+                                  setDialogState(() => questions = updated);
+                                  await _loadPackages(showFeedback: false);
+                                } catch (e) {
+                                  if (!mounted) return;
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Gagal menghapus soal: $e'),
+                                      backgroundColor: AppColors.errorRed,
+                                    ),
+                                  );
+                                }
+                              },
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Tutup'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Future<void> _confirmDeletePackage(String packageId, String title) async {
     final confirm = await showDialog<bool>(
       context: context,
@@ -797,7 +896,37 @@ class _GuruBankSoalScreenState extends State<GuruBankSoalScreen> {
                   TextField(
                     controller: linkController,
                     decoration: const InputDecoration(
-                      labelText: 'Tautan Video / PDF (opsional)',
+                      labelText: 'Tautan Video / Path PDF (opsional)',
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final picked = await FilePicker.pickFile(
+                          type: FileType.custom,
+                          allowedExtensions: ['pdf'],
+                        );
+                        if (picked == null) return;
+                        try {
+                          final path = await BackendConfig().uploadMaterialFile(
+                            fileName: picked.name,
+                            bytes: await picked.readAsBytes(),
+                          );
+                          setDialogState(() => linkController.text = path);
+                        } catch (e) {
+                          if (!mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Gagal mengunggah PDF: $e'),
+                              backgroundColor: AppColors.errorRed,
+                            ),
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.upload_file, size: 16),
+                      label: const Text('Unggah File PDF ke Supabase'),
                     ),
                   ),
                   const SizedBox(height: 10),

@@ -159,7 +159,7 @@ class _LatihanSoalScreenState extends State<LatihanSoalScreen> {
     final selectedAnswer = _selectedAnswers[_currentIndex];
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.adaptiveBg(context),
       appBar: AppBar(
         backgroundColor: AppColors.backgroundDark,
         elevation: 0,

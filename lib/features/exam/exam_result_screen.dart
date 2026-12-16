@@ -48,13 +48,16 @@ class ExamResultScreen extends StatelessWidget {
     );
 
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.adaptiveBg(context),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.adaptiveCard(context),
         elevation: 0,
         title: Text('Hasil Ujian', style: AppTextStyles.headline3),
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+          icon: Icon(
+            Icons.arrow_back,
+            color: AppColors.adaptiveTextPrimary(context),
+          ),
           onPressed: () {
             Navigator.pushAndRemoveUntil(
               context,

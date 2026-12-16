@@ -260,7 +260,7 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.backgroundLight,
+      backgroundColor: AppColors.adaptiveBg(context),
       appBar: _buildAppBar(),
       body: SafeArea(
         child: _isLoadingQuestions || _questions.isEmpty
@@ -292,10 +292,10 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
 
   AppBar _buildAppBar() {
     return AppBar(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.adaptiveCard(context),
       elevation: 0,
       leading: IconButton(
-        icon: const Icon(Icons.close, color: AppColors.textPrimary),
+        icon: Icon(Icons.close, color: AppColors.adaptiveTextPrimary(context)),
         onPressed: _abandonSessionAndExit,
       ),
       title: Column(
