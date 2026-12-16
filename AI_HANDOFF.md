@@ -9,7 +9,7 @@ Gunakan dokumen ini sebagai **konteks utama** setiap kali memulai sesi baru deng
 - **Mahasiswa / Pengembang:** Muhamad Khoirul Ramadhan (`2413025012`), Pendidikan Teknologi Informasi, Universitas Lampung.
 - **Repositori Aktif:** `https://github.com/mykhrll/ukkmate` (branch `main`).
 - **Web App Live (GitHub Pages):** `https://mykhrll.github.io/ukkmate/`.
-- **Versi Saat Ini:** `v0.2.28+40` (`pubspec.yaml` & `lib/core/constants/app_version.dart`).
+- **Versi Saat Ini:** `v0.2.29+41` (`pubspec.yaml` & `lib/core/constants/app_version.dart`).
 - **Stack Teknologi:**
   - **Frontend:** Flutter / Dart (Android, iOS, & Web App PWA).
   - **Auth:** Firebase Authentication (Email/Password, Google Sign-In native) + resolusi login 10-digit NISN siswa & 18-digit NIP guru via RPC Supabase (`resolve_login_email`).
@@ -47,6 +47,6 @@ Salin teks di bawah ini dan kirim sebagai pesan pertama ke AI baru:
 
 > Saya sedang mengembangkan proyek Flutter **UKKMate** di workspace ini. Sebelum melakukan perubahan apa pun, baca `AGENTS.md`, `AI_HANDOFF.md`, `README.md`, dan `AI_DECLARATION.md` untuk memahami aturan wajib (versioning bertahap `0.2.z+build`, validasi `flutter analyze` & `flutter test`, update dokumentasi, commit deskriptif, dan push otomatis ke `origin main` tanpa menyentuh `.env` atau `outputs/`).
 >
-> Status terakhir proyek ada di versi **v0.2.28+40** (Minggu ke-10): autentikasi Firebase + Supabase RLS, login NISN/NIP, penguncian jurusan siswa (`RPL`/`TKJ`), Portal Guru CRUD penuh (materi, paket/butir soal, kelas, unduh tugas), Presensi QR Code CBT, Tema Terang/Gelap adaptif, Autofill + Session Cookies lintas platform, dan deploy Web App ke GitHub Pages.
+> Status terakhir proyek ada di versi **v0.2.29+41** (Minggu ke-11 & 12 — Finalisasi Sebelum UAS): autentikasi Firebase + Supabase RLS (termasuk Google Sign-In popup Web), login NISN/NIP, penguncian jurusan siswa (`RPL`/`TKJ`), Portal Guru CRUD penuh (materi + upload PDF, paket/butir soal + hapus soal, kelas, unduh tugas), Presensi QR Code CBT, Tema Terang/Gelap adaptif menyeluruh, Chatbot kontekstual, Autofill + Session Cookies lintas platform, dan deploy Web App ke GitHub Pages.
 >
 > Tugas yang ingin saya lanjutkan sekarang adalah: **[TULIS TUGAS / BUG / FITUR YANG INGIN DIKERJAKAN DI SINI]**.
