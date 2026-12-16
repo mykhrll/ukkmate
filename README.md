@@ -8,7 +8,7 @@
 > **Nama:** Muhamad Khoirul Ramadhan  
 > **NPM:** 2413025012  
 > **Program Studi:** Pendidikan Teknologi Informasi  
-> **Versi Aplikasi:** v0.2.29+41
+> **Versi Aplikasi:** v0.2.30+42
 > **Tautan Repositori:** https://github.com/mykhrll/ukkmate  
 
 ---
@@ -56,7 +56,7 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
 
 ---
 
-## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.29)
+## 🚀 Fitur Utama (Pembaruan v0.1.5 s/d v0.2.30)
 
 1. **Splash Screen Animasi Kode Murni (v0.2.14 — Diperbarui di Minggu ke-8):**
    - Mengganti pemutar video MP4 (`video_player`) dengan animasi Flutter murni berbasis `AnimationController` dan `CurvedAnimation` (`ScaleTransition`, `FadeTransition`, `SlideTransition`, dan *progress bar* halus berdurasi ~2.3 detik).
@@ -213,6 +213,11 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
     - Menambahkan `signInWithPopup` pada `BackendConfig.signInWithGoogle()` untuk platform Web (`kIsWeb`), melengkapi dialog **Tentang UKKMate Guru** dan reset kata sandi NIP nyata di `GuruPengaturanScreen` (menghapus handler kosong terakhir).
     - Memperluas dukungan Mode Gelap adaptif (`AppColors.adaptiveBg` / `adaptiveCard` / `adaptiveBorder`) ke seluruh layar siswa & sub-menu (`TugasScreen`, `MateriScreen`, `LatihanMandiriScreen`, `LatihanSoalScreen`, `ExamSessionScreen`, `ExamResultScreen`, `StatusSinkronisasiScreen`, `ProfilSiswaScreen`, `BantuanScreen`, `ChatBotScreen`, `GuruPresensiScanScreen`, `GuruPengaturanScreen`) serta menambah ruang bawah agar tombol *Floating Chatbot* tidak menutupi konten.
     - Menambahkan dialog **Kelola Soal** (lihat & hapus butir soal per paket via `deleteQuestion()`) dan tombol **Unggah File PDF ke Supabase** (`uploadMaterialFile()`) pada `GuruBankSoalScreen`, serta menghubungkan `ChatBotScreen` dengan data profil, nilai CBT, dan tugas aktual siswa.
+
+32. **Chatbot Gemini Backend, Lampiran File/Suara, Pemilih Jenis Kelamin, & Lookup NISN Sekolah (v0.2.30+42 — Minggu ke-11 & 12):**
+    - Menambahkan Supabase Edge Function `supabase/functions/gemini-chat/index.ts` agar `GEMINI_API_KEY` disimpan aman di Supabase Secrets (tidak pernah tertanam di kode klien).
+    - Memperbarui `ChatBotScreen` dengan pilihan model AI (`Gemini 2.5 Flash (Free)`, `Flash Lite`, `Pro`, `Gemini 3.0 Flash Preview`), mode penalaran (`Low` / `Medium` / `High`), riwayat obrolan persisten (tambah, ubah nama, hapus), lampiran foto/PDF/file (`file_picker`), dan input pesan suara (`speech_to_text`).
+    - Menambahkan migration `202612170001_week12_gender_and_nisn_registry.sql` (`users.jenis_kelamin`, tabel `nisn_registry`, & RPC `lookup_nisn_registry`), pemilih **Jenis Kelamin (`L`/`P`)** di pendaftaran & `ProfilSiswaScreen`, pemetaan avatar otomatis `BackendConfig.defaultAvatarAsset()`, serta perbaikan kartu putih & kontras teks Mode Gelap yang tersisa.
 
 ---
 
