@@ -237,8 +237,11 @@ class _GuruPengaturanScreenState extends State<GuruPengaturanScreen> {
               image: DecorationImage(
                 image: avatarUrl != null
                     ? NetworkImage(avatarUrl)
-                    : const AssetImage('assets/pp_default_laki-laki.jpg')
-                        as ImageProvider,
+                    : AssetImage(
+                        BackendConfig.defaultAvatarAsset(
+                          _teacherProfile?['jenis_kelamin'] as String?,
+                        ),
+                      ) as ImageProvider,
                 fit: BoxFit.cover,
               ),
             ),

@@ -82,30 +82,56 @@ serve(async (req: Request) => {
           ? 4096
           : 1024;
 
-    const geminiUrl =
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-    const geminiRes = await fetch(geminiUrl, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents,
-        generationConfig: {
-          temperature: 0.7,
-          thinkingConfig: { thinkingBudget },
-        },
-      }),
+    const requestBody = JSON.stringify({
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents,
+      generationConfig: {
+        temperature: 0.7,
+        thinkingConfig: { thinkingBudget },
+      },
     });
 
-    const data = await geminiRes.json();
-    if (!geminiRes.ok) {
+    const vertexExpressUrl =
+      `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const aiStudioUrl =
+      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+    // AQ.-prefixed keys from Google AI Studio / Vertex Express use aiplatform.googleapis.com,
+    // while AIza... keys use generativelanguage.googleapis.com. Try primary then fallback.
+    const endpoints = apiKey.startsWith("AQ.")
+      ? [vertexExpressUrl, aiStudioUrl]
+      : [aiStudioUrl, vertexExpressUrl];
+
+    let geminiRes: Response | null = null;
+    // deno-lint-ignore no-explicit-any
+    let data: any = {};
+    for (const url of endpoints) {
+      const res = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: requestBody,
+      });
+      geminiRes = res;
+      try {
+        data = await res.json();
+      } catch {
+        data = {};
+      }
+      if (res.ok) {
+        break;
+      }
+    }
+
+    if (!geminiRes || !geminiRes.ok) {
+      const errObj = data?.error as { message?: string } | undefined;
       return new Response(
         JSON.stringify({
-          error: data?.error?.message || "Gagal memanggil Gemini API.",
+          error:
+            errObj?.message ||
+            `Gagal memanggil Gemini API (${geminiRes?.status ?? 502}).`,
         }),
         {
-          status: geminiRes.status,
+          status: geminiRes?.status ?? 502,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         },
       );

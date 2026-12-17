@@ -157,7 +157,11 @@ class _HomeScreenState extends State<HomeScreen> {
     final avatarUrl = _profile?['avatar_url'] as String?;
     final ImageProvider<Object> avatar = avatarUrl != null
         ? NetworkImage(avatarUrl)
-        : const AssetImage('assets/pp_default_laki-laki.jpg');
+        : AssetImage(
+            BackendConfig.defaultAvatarAsset(
+              _profile?['jenis_kelamin'] as String?,
+            ),
+          );
 
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,

@@ -24,7 +24,8 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     {'id': 'gemini-2.5-flash', 'label': 'Gemini 2.5 Flash (Free)'},
     {'id': 'gemini-2.5-flash-lite', 'label': 'Gemini 2.5 Flash Lite'},
     {'id': 'gemini-2.5-pro', 'label': 'Gemini 2.5 Pro'},
-    {'id': 'gemini-3.0-flash-preview', 'label': 'Gemini 3.0 Flash (Preview)'},
+    {'id': 'gemini-3-flash-preview', 'label': 'Gemini 3 Flash (Preview)'},
+    {'id': 'gemini-3.1-pro-preview', 'label': 'Gemini 3.1 Pro (Preview)'},
   ];
 
   final TextEditingController _textController = TextEditingController();
@@ -314,9 +315,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           'tugas_tertunda': pendingTasks,
         },
       );
-    } catch (_) {
+    } catch (e) {
       await Future<void>.delayed(const Duration(milliseconds: 600));
-      reply = _generateFallbackResponse(query);
+      reply = _generateFallbackResponse(query, errorDetail: e.toString());
     }
 
     if (!mounted) return;
@@ -334,7 +335,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     _scrollToBottom();
   }
 
-  String _generateFallbackResponse(String query) {
+  String _generateFallbackResponse(String query, {String? errorDetail}) {
     final q = query.toLowerCase();
     if (q.contains('progres') ||
         q.contains('nilai') ||
@@ -374,8 +375,13 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           '2. **Tandai Ragu-ragu**: Gunakan tombol ragu-ragu pada soal panjang lalu kembali di akhir.\n'
           '3. **Perhatikan Timer**: Sisakan 10 menit terakhir untuk memeriksa ulang seluruh jawaban.';
     }
+    final cleanError = errorDetail?.trim();
+    final diagnosticNote = (cleanError != null && cleanError.isNotEmpty)
+        ? '\n\n⚠️ *Detail teknis*: `${cleanError.length > 180 ? '${cleanError.substring(0, 180)}...' : cleanError}`'
+        : '';
     return 'Terima kasih atas pertanyaannya! 💡\n\n'
-        'Saat ini AI berjalan pada mode offline/fallback (pastikan Edge Function `gemini-chat` & `GEMINI_API_KEY` aktif di Supabase untuk jawaban Gemini langsung).\n\n'
+        'Saat ini AI berjalan pada mode offline/fallback (pastikan Edge Function `gemini-chat` sudah di-deploy dan secret `GEMINI_API_KEY` aktif di Supabase).'
+        '$diagnosticNote\n\n'
         'Anda tetap dapat menanyakan ringkasan **progres nilai & jurusan**, **kisi-kisi UKK**, **SQL**, atau **strategi CBT**.';
   }
 

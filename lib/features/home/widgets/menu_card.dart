@@ -22,9 +22,9 @@ class MenuCard extends StatelessWidget {
       onTap: onTap,
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.adaptiveCard(context),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.borderLight),
+          border: Border.all(color: AppColors.adaptiveBorder(context)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.02),
@@ -51,6 +51,7 @@ class MenuCard extends StatelessWidget {
               textAlign: TextAlign.center,
               style: AppTextStyles.bodyText2.copyWith(
                 fontWeight: FontWeight.bold,
+                color: AppColors.adaptiveTextPrimary(context),
               ),
             ),
           ],

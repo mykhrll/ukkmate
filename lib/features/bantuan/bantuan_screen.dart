@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
+import 'package:ukkmate/core/widgets/user_avatar_badge.dart';
 
 class BantuanScreen extends StatelessWidget {
   const BantuanScreen({super.key});
@@ -83,10 +84,7 @@ class BantuanScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 12),
-            const CircleAvatar(
-              radius: 18,
-              backgroundImage: AssetImage('assets/pp_default_laki-laki.jpg'),
-            ),
+            const UserAvatarBadge(radius: 18),
           ],
         ),
       ],

@@ -8,7 +8,7 @@
 > **Nama:** Muhamad Khoirul Ramadhan  
 > **NPM:** 2413025012  
 > **Program Studi:** Pendidikan Teknologi Informasi  
-> **Versi Aplikasi:** v0.2.30+42
+> **Versi Aplikasi:** v0.3.0+43
 > **Tautan Repositori:** https://github.com/mykhrll/ukkmate  
 
 ---

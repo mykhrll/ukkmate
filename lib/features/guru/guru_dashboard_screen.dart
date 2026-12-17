@@ -146,7 +146,11 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
     final avatarUrl = _teacherProfile?['avatar_url'] as String?;
     final ImageProvider<Object> avatar = avatarUrl != null
         ? NetworkImage(avatarUrl)
-        : const AssetImage('assets/pp_default_laki-laki.jpg');
+        : AssetImage(
+            BackendConfig.defaultAvatarAsset(
+              _teacherProfile?['jenis_kelamin'] as String?,
+            ),
+          );
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 20, 12),
@@ -229,7 +233,11 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
     final avatarUrl = _teacherProfile?['avatar_url'] as String?;
     final ImageProvider<Object> avatar = avatarUrl != null
         ? NetworkImage(avatarUrl)
-        : const AssetImage('assets/pp_default_laki-laki.jpg');
+        : AssetImage(
+            BackendConfig.defaultAvatarAsset(
+              _teacherProfile?['jenis_kelamin'] as String?,
+            ),
+          );
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -908,9 +916,16 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
         children: [
           Row(
             children: [
-              const CircleAvatar(
+              CircleAvatar(
                 radius: 20,
-                backgroundImage: AssetImage('assets/pp_default_laki-laki.jpg'),
+                backgroundImage: (student['avatar_url'] as String?) != null &&
+                        (student['avatar_url'] as String).isNotEmpty
+                    ? NetworkImage(student['avatar_url'] as String)
+                    : AssetImage(
+                        BackendConfig.defaultAvatarAsset(
+                          student['jenis_kelamin'] as String?,
+                        ),
+                      ) as ImageProvider<Object>,
               ),
               const SizedBox(width: 12),
               Expanded(

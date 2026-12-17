@@ -40,7 +40,9 @@ class SettingsItem extends StatelessWidget {
       title: Text(
         title,
         style: AppTextStyles.bodyText1.copyWith(
-          color: isDestructive ? AppColors.errorRed : AppColors.textPrimary,
+          color: isDestructive
+              ? AppColors.errorRed
+              : AppColors.adaptiveTextPrimary(context),
           fontWeight: isDestructive ? FontWeight.bold : FontWeight.normal,
         ),
       ),
@@ -48,15 +50,15 @@ class SettingsItem extends StatelessWidget {
           ? Text(
               subtitle!,
               style: AppTextStyles.caption.copyWith(
-                color: AppColors.textSecondary,
+                color: AppColors.adaptiveTextSecondary(context),
               ),
             )
           : null,
       trailing: isDestructive
           ? null
-          : const Icon(
+          : Icon(
               Icons.chevron_right,
-              color: AppColors.textSecondary,
+              color: AppColors.adaptiveTextSecondary(context),
             ),
     );
   }

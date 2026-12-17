@@ -233,7 +233,11 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
     final avatarUrl = _teacherProfile?['avatar_url'] as String?;
     final ImageProvider<Object> avatar = avatarUrl != null
         ? NetworkImage(avatarUrl)
-        : const AssetImage('assets/pp_default_laki-laki.jpg');
+        : AssetImage(
+            BackendConfig.defaultAvatarAsset(
+              _teacherProfile?['jenis_kelamin'] as String?,
+            ),
+          );
 
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 16, 20, 12),
