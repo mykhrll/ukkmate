@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+import 'package:ukkmate/core/services/app_permission_service.dart';
 import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
@@ -97,6 +98,7 @@ class _MainNavigationState extends State<MainNavigation>
     _currentIndex = widget.initialIndex;
     _checkFirstTimeTour();
     BackendConfig().runAutoSyncIfNeeded();
+    AppPermissionService.requestInitialPermissionsIfNeeded();
   }
 
   @override

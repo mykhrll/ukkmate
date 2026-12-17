@@ -1,6 +1,7 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:ukkmate/core/constants/app_version.dart';
+import 'package:ukkmate/core/services/app_permission_service.dart';
 import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
@@ -317,6 +318,48 @@ class _ProfileScreenState extends State<ProfileScreen> {
             title: 'Keamanan Akun',
             subtitle: 'Ubah kata sandi',
             onTap: () => _showChangePasswordDialog(context),
+          ),
+          const Divider(height: 16),
+          SettingsItem(
+            icon: Icons.verified_user_outlined,
+            title: 'Izin Aplikasi & Penyimpanan',
+            subtitle: 'Kelola izin penyimpanan, kamera, mikrofon, & notifikasi',
+            onTap: () async {
+              final results =
+                  await AppPermissionService.requestAllAppPermissions();
+              if (!context.mounted) return;
+              showDialog<void>(
+                context: context,
+                builder: (ctx) => AlertDialog(
+                  title: const Text('Status Izin Aplikasi'),
+                  content: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: results.entries
+                        .map(
+                          (e) => ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            leading: Icon(
+                              e.value ? Icons.check_circle : Icons.cancel,
+                              color: e.value
+                                  ? AppColors.primaryGreen
+                                  : AppColors.warningOrange,
+                            ),
+                            title: Text(e.key),
+                            trailing: Text(e.value ? 'Diizinkan' : 'Ditolak'),
+                          ),
+                        )
+                        .toList(),
+                  ),
+                  actions: [
+                    TextButton(
+                      onPressed: () => Navigator.pop(ctx),
+                      child: const Text('Tutup'),
+                    ),
+                  ],
+                ),
+              );
+            },
           ),
           const Divider(height: 16),
           SettingsItem(

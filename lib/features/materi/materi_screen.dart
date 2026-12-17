@@ -192,7 +192,10 @@ class _MateriScreenState extends State<MateriScreen> {
         Row(
           children: [
             IconButton(
-              icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+              icon: Icon(
+                Icons.arrow_back,
+                color: AppColors.adaptiveTextPrimary(context),
+              ),
               onPressed: () => Navigator.pop(context),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
@@ -284,21 +287,28 @@ class _MateriScreenState extends State<MateriScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: TextField(
         controller: _searchController,
         onChanged: (value) => setState(() => _searchQuery = value),
+        style: TextStyle(
+          color: AppColors.adaptiveTextPrimary(context),
+          fontSize: 14,
+        ),
         decoration: InputDecoration(
           icon: const Icon(Icons.search, color: AppColors.textSecondary),
           hintText: 'Cari judul materi, topik...',
-          hintStyle: const TextStyle(
-            color: AppColors.textSecondary,
+          hintStyle: TextStyle(
+            color: AppColors.adaptiveTextSecondary(context),
             fontSize: 14,
           ),
+          filled: false,
           border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
           suffixIcon: _searchQuery.isNotEmpty
               ? IconButton(
                   icon: const Icon(Icons.close, color: AppColors.textSecondary),
@@ -314,7 +324,35 @@ class _MateriScreenState extends State<MateriScreen> {
   }
 
   Widget _buildCategoryChips() {
-    const categories = ['Semua', 'RPL', 'TKJ', 'Multimedia'];
+    if (_lockedMajor != null) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: AppColors.infoBlueBg,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.lock_outline,
+              size: 14,
+              color: AppColors.infoBlueText,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              'Jurusan Terkunci: $_lockedMajor',
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.infoBlueText,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    const categories = ['Semua', 'RPL', 'TKJ'];
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -328,12 +366,12 @@ class _MateriScreenState extends State<MateriScreen> {
                 setState(() => _selectedCategory = categories[i]);
               },
               selectedColor: AppColors.primaryBlue,
-              backgroundColor: Colors.white,
+              backgroundColor: AppColors.adaptiveCard(context),
               showCheckmark: false,
               labelStyle: TextStyle(
                 color: _selectedCategory == categories[i]
                     ? Colors.white
-                    : AppColors.textPrimary,
+                    : AppColors.adaptiveTextPrimary(context),
                 fontWeight: _selectedCategory == categories[i]
                     ? FontWeight.bold
                     : FontWeight.normal,
@@ -344,7 +382,7 @@ class _MateriScreenState extends State<MateriScreen> {
                 side: BorderSide(
                   color: _selectedCategory == categories[i]
                       ? Colors.transparent
-                      : AppColors.borderLight,
+                      : AppColors.adaptiveBorder(context),
                 ),
               ),
             ),
@@ -611,13 +649,15 @@ class _MateriScreenState extends State<MateriScreen> {
                   'Akses Modul Premium',
                   style: AppTextStyles.bodyText.copyWith(
                     fontWeight: FontWeight.bold,
-                    color: Colors.black87,
+                    color: AppColors.adaptiveTextPrimary(context),
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
                   'Upgrade untuk mendapatkan video tutorial eksklusif dan bedah soal UKK.',
-                  style: AppTextStyles.caption.copyWith(color: Colors.black54),
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.adaptiveTextSecondary(context),
+                  ),
                 ),
               ],
             ),

@@ -109,7 +109,10 @@ class _ProfilSiswaScreenState extends State<ProfilSiswaScreen> {
         backgroundColor: AppColors.adaptiveCard(context),
         elevation: 0,
         leading: IconButton(
-          icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+          icon: Icon(
+            Icons.arrow_back,
+            color: AppColors.adaptiveTextPrimary(context),
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         title: Text(
@@ -133,7 +136,7 @@ class _ProfilSiswaScreenState extends State<ProfilSiswaScreen> {
               child: Column(
                 children: [
                   Container(
-                    color: Colors.white,
+                    color: AppColors.adaptiveCard(context),
                     padding: const EdgeInsets.symmetric(
                       horizontal: 16,
                       vertical: 8,

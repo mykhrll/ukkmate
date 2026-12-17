@@ -116,9 +116,9 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
           children: [
             if (canPop) ...[
               IconButton(
-                icon: const Icon(
+                icon: Icon(
                   Icons.arrow_back,
-                  color: AppColors.textPrimary,
+                  color: AppColors.adaptiveTextPrimary(context),
                 ),
                 onPressed: () => Navigator.pop(context),
                 padding: EdgeInsets.zero,
@@ -190,9 +190,9 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Row(
         children: [
@@ -300,7 +300,9 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 10),
       decoration: BoxDecoration(
-        color: isSelected ? Colors.white : Colors.transparent,
+        color: isSelected
+            ? AppColors.adaptiveCard(context)
+            : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         boxShadow: isSelected
             ? [
@@ -514,9 +516,9 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
             width: double.infinity,
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.adaptiveCard(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.borderLight),
+              border: Border.all(color: AppColors.adaptiveBorder(context)),
             ),
             child: Text(
               'Belum ada riwayat simulasi ujian tersimpan. Mulai simulasi CBT dari Beranda untuk mencatat skor Anda.',
@@ -551,9 +553,9 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         children: [

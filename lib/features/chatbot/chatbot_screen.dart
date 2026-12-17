@@ -968,7 +968,10 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                         hintStyle: AppTextStyles.bodyText2.copyWith(
                           color: AppColors.adaptiveTextSecondary(context),
                         ),
+                        filled: false,
                         border: InputBorder.none,
+                        enabledBorder: InputBorder.none,
+                        focusedBorder: InputBorder.none,
                         isDense: true,
                         contentPadding: const EdgeInsets.symmetric(
                           vertical: 12,

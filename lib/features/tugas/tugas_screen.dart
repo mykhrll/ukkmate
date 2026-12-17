@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
@@ -16,11 +17,21 @@ class _TugasScreenState extends State<TugasScreen> {
   late Future<List<Map<String, dynamic>>> _tasksFuture;
   String? _uploadingTaskId;
   int _selectedFilter = 0; // 0: Semua, 1: Dalam Proses, 2: Selesai, 3: Terlewat
+  bool _reminderEnabled = true;
 
   @override
   void initState() {
     super.initState();
     _tasksFuture = BackendConfig().fetchTasks();
+    _loadReminderPref();
+  }
+
+  Future<void> _loadReminderPref() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _reminderEnabled = prefs.getBool('ukkmate_task_reminder') ?? true;
+    });
   }
 
   Future<void> _refreshTasks() async {
@@ -164,7 +175,10 @@ class _TugasScreenState extends State<TugasScreen> {
         Row(
           children: [
             IconButton(
-              icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+              icon: Icon(
+                Icons.arrow_back,
+                color: AppColors.adaptiveTextPrimary(context),
+              ),
               onPressed: () => Navigator.pop(context),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
@@ -313,21 +327,67 @@ class _TugasScreenState extends State<TugasScreen> {
                     ),
                   ],
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    'Lihat Kalender',
-                    style: AppTextStyles.caption.copyWith(
-                      color: AppColors.primaryBlue,
-                      fontWeight: FontWeight.bold,
-                      fontSize: 10,
+                InkWell(
+                  onTap: () {
+                    showModalBottomSheet<void>(
+                      context: context,
+                      backgroundColor: AppColors.adaptiveCard(context),
+                      shape: const RoundedRectangleBorder(
+                        borderRadius: BorderRadius.vertical(
+                          top: Radius.circular(20),
+                        ),
+                      ),
+                      builder: (ctx) => SafeArea(
+                        child: Padding(
+                          padding: const EdgeInsets.all(20),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Kalender Tenggat Tugas UKK',
+                                style: AppTextStyles.headline3.copyWith(
+                                  color: AppColors.adaptiveTextPrimary(ctx),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              Text(
+                                'Pastikan seluruh tugas praktikum dan unggahan berkas dikirim sebelum pukul 23:59 WIB pada tanggal tenggat masing-masing tugas.',
+                                style: AppTextStyles.bodyText2.copyWith(
+                                  color: AppColors.adaptiveTextSecondary(ctx),
+                                ),
+                              ),
+                              const SizedBox(height: 16),
+                              Align(
+                                alignment: Alignment.centerRight,
+                                child: TextButton(
+                                  onPressed: () => Navigator.pop(ctx),
+                                  child: const Text('Tutup'),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                  borderRadius: BorderRadius.circular(12),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      'Lihat Kalender',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.primaryBlue,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 10,
+                      ),
                     ),
                   ),
                 ),
@@ -362,16 +422,22 @@ class _TugasScreenState extends State<TugasScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primaryBlue : Colors.white,
+          color: isSelected
+              ? AppColors.primaryBlue
+              : AppColors.adaptiveCard(context),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppColors.primaryBlue : AppColors.borderLight,
+            color: isSelected
+                ? AppColors.primaryBlue
+                : AppColors.adaptiveBorder(context),
           ),
         ),
         child: Text(
           title,
           style: AppTextStyles.caption.copyWith(
-            color: isSelected ? Colors.white : AppColors.textPrimary,
+            color: isSelected
+                ? Colors.white
+                : AppColors.adaptiveTextPrimary(context),
             fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
           ),
         ),
@@ -493,9 +559,9 @@ class _TugasScreenState extends State<TugasScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -700,9 +766,9 @@ class _TugasScreenState extends State<TugasScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Row(
         children: [
@@ -739,8 +805,18 @@ class _TugasScreenState extends State<TugasScreen> {
             ),
           ),
           Switch(
-            value: true,
-            onChanged: (val) {},
+            value: _reminderEnabled,
+            onChanged: (val) async {
+              setState(() => _reminderEnabled = val);
+              final prefs = await SharedPreferences.getInstance();
+              await prefs.setBool('ukkmate_task_reminder', val);
+              _showMessage(
+                val
+                    ? 'Pengingat tenggat tugas diaktifkan.'
+                    : 'Pengingat tenggat tugas dinonaktifkan.',
+                isError: false,
+              );
+            },
             activeThumbColor: AppColors.primaryBlue,
           ),
         ],

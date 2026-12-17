@@ -231,13 +231,21 @@ class _HomeScreenState extends State<HomeScreen> {
               ),
             ),
             const SizedBox(width: 12),
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.borderLight),
+            InkWell(
+              onTap: () => _showNotificationsSheet(context),
+              borderRadius: BorderRadius.circular(24),
+              child: Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.adaptiveBorder(context)),
+                ),
+                child: Icon(
+                  Icons.notifications_none,
+                  size: 20,
+                  color: AppColors.adaptiveTextPrimary(context),
+                ),
               ),
-              child: const Icon(Icons.notifications_none, size: 20),
             ),
           ],
         ),
@@ -365,6 +373,98 @@ class _HomeScreenState extends State<HomeScreen> {
           },
         ),
       ],
+    );
+  }
+
+  Future<void> _showNotificationsSheet(BuildContext context) async {
+    List<Map<String, dynamic>> tasks = const [];
+    try {
+      tasks = await BackendConfig().fetchTasks();
+    } catch (_) {}
+    if (!context.mounted) return;
+    final pendingTasks = tasks
+        .where((t) => (t['status'] as String? ?? 'pending') != 'completed')
+        .toList();
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.adaptiveCard(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Notifikasi & Pengingat UKK',
+                    style: AppTextStyles.headline3.copyWith(
+                      color: AppColors.adaptiveTextPrimary(ctx),
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(
+                      Icons.close,
+                      color: AppColors.adaptiveTextSecondary(ctx),
+                    ),
+                    onPressed: () => Navigator.pop(ctx),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              if (pendingTasks.isEmpty)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Text(
+                    'Tidak ada tugas tertunda. Tetap lanjutkan latihan mandiri CBT untuk menjaga kesiapan UKK Anda.',
+                    style: AppTextStyles.bodyText2.copyWith(
+                      color: AppColors.adaptiveTextSecondary(ctx),
+                    ),
+                  ),
+                )
+              else
+                ...pendingTasks.take(4).map(
+                  (task) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const CircleAvatar(
+                      backgroundColor: Color(0x1A135CE2),
+                      child: Icon(
+                        Icons.assignment_late_outlined,
+                        color: AppColors.primaryBlue,
+                      ),
+                    ),
+                    title: Text(
+                      task['title'] as String? ?? 'Tugas UKK',
+                      style: AppTextStyles.bodyText2.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.adaptiveTextPrimary(ctx),
+                      ),
+                    ),
+                    subtitle: Text(
+                      'Status: Belum selesai • Ketuk untuk buka Tugas',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.adaptiveTextSecondary(ctx),
+                      ),
+                    ),
+                    onTap: () {
+                      Navigator.pop(ctx);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const TugasScreen()),
+                      );
+                    },
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

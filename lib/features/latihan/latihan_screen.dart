@@ -156,9 +156,11 @@ class _LatihanScreenState extends State<LatihanScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: Colors.white,
+                      color: AppColors.adaptiveCard(context),
                       borderRadius: BorderRadius.circular(14),
-                      border: Border.all(color: AppColors.borderLight),
+                      border: Border.all(
+                        color: AppColors.adaptiveBorder(context),
+                      ),
                     ),
                     child: Text(
                       'Tidak ada paket soal yang cocok dengan filter pencarian.',
@@ -238,7 +240,10 @@ class _LatihanScreenState extends State<LatihanScreen> {
           children: [
             if (canPop) ...[
               IconButton(
-                icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+                icon: Icon(
+                  Icons.arrow_back,
+                  color: AppColors.adaptiveTextPrimary(context),
+                ),
                 onPressed: () => Navigator.pop(context),
                 padding: EdgeInsets.zero,
                 constraints: const BoxConstraints(),
@@ -422,9 +427,9 @@ class _LatihanScreenState extends State<LatihanScreen> {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.adaptiveCard(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.borderLight),
+              border: Border.all(color: AppColors.adaptiveBorder(context)),
             ),
             child: Row(
               children: [
@@ -465,9 +470,9 @@ class _LatihanScreenState extends State<LatihanScreen> {
           child: Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: AppColors.adaptiveCard(context),
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: AppColors.borderLight),
+              border: Border.all(color: AppColors.adaptiveBorder(context)),
             ),
             child: Row(
               children: [
@@ -514,18 +519,28 @@ class _LatihanScreenState extends State<LatihanScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: TextField(
         controller: _searchController,
         onChanged: (value) => setState(() => _searchQuery = value),
+        style: TextStyle(
+          color: AppColors.adaptiveTextPrimary(context),
+          fontSize: 14,
+        ),
         decoration: InputDecoration(
           icon: const Icon(Icons.search, color: AppColors.textSecondary),
           hintText: 'Cari paket soal, elemen kompetensi...',
-          hintStyle: const TextStyle(color: AppColors.textSecondary, fontSize: 14),
+          hintStyle: TextStyle(
+            color: AppColors.adaptiveTextSecondary(context),
+            fontSize: 14,
+          ),
+          filled: false,
           border: InputBorder.none,
+          enabledBorder: InputBorder.none,
+          focusedBorder: InputBorder.none,
           suffixIcon: _searchQuery.isNotEmpty
               ? IconButton(
                   icon: const Icon(Icons.close, color: AppColors.textSecondary),
@@ -581,12 +596,12 @@ class _LatihanScreenState extends State<LatihanScreen> {
               selected: _selectedChip == i,
               onSelected: (_) => setState(() => _selectedChip = i),
               selectedColor: AppColors.primaryBlue,
-              backgroundColor: Colors.white,
+              backgroundColor: AppColors.adaptiveCard(context),
               showCheckmark: false,
               labelStyle: TextStyle(
                 color: _selectedChip == i
                     ? Colors.white
-                    : AppColors.textPrimary,
+                    : AppColors.adaptiveTextPrimary(context),
                 fontWeight: _selectedChip == i
                     ? FontWeight.bold
                     : FontWeight.normal,
@@ -597,7 +612,7 @@ class _LatihanScreenState extends State<LatihanScreen> {
                 side: BorderSide(
                   color: _selectedChip == i
                       ? Colors.transparent
-                      : AppColors.borderLight,
+                      : AppColors.adaptiveBorder(context),
                 ),
               ),
             ),
@@ -612,9 +627,9 @@ class _LatihanScreenState extends State<LatihanScreen> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Row(
         children: [
@@ -684,9 +699,9 @@ class _LatihanScreenState extends State<LatihanScreen> {
     return Container(
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -833,7 +848,9 @@ class _LatihanScreenState extends State<LatihanScreen> {
           value,
           style: AppTextStyles.headline3.copyWith(
             fontSize: 13,
-            color: isGreen ? AppColors.primaryGreen : AppColors.textPrimary,
+            color: isGreen
+                ? AppColors.primaryGreen
+                : AppColors.adaptiveTextPrimary(context),
           ),
         ),
       ],

@@ -20,13 +20,31 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
   List<Map<String, dynamic>> _packages = UkkQuestionBank.defaultPackages;
   List<Map<String, dynamic>> _results = const [];
 
-  final List<String> _categories = [
-    'Semua Elemen',
-    'Pemrograman Web',
-    'Basis Data & SQL',
-    'Jaringan Komputer',
-    'Pemrograman Objek',
-  ];
+  List<String> get _categories {
+    if (_lockedMajor == 'TKJ') {
+      return const [
+        'Semua Elemen',
+        'Jaringan Komputer',
+        'Administrasi Server',
+        'Keamanan Jaringan',
+      ];
+    }
+    if (_lockedMajor == 'RPL') {
+      return const [
+        'Semua Elemen',
+        'Pemrograman Web',
+        'Basis Data & SQL',
+        'Pemrograman Objek',
+      ];
+    }
+    return const [
+      'Semua Elemen',
+      'Pemrograman Web',
+      'Basis Data & SQL',
+      'Jaringan Komputer',
+      'Pemrograman Objek',
+    ];
+  }
 
   @override
   void initState() {
@@ -85,7 +103,10 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
         Row(
           children: [
             IconButton(
-              icon: const Icon(Icons.arrow_back, color: AppColors.textPrimary),
+              icon: Icon(
+                Icons.arrow_back,
+                color: AppColors.adaptiveTextPrimary(context),
+              ),
               onPressed: () => Navigator.pop(context),
               padding: EdgeInsets.zero,
               constraints: const BoxConstraints(),
@@ -342,9 +363,9 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => const LatihanSoalScreen(
+                      builder: (_) => LatihanSoalScreen(
                         packageTitle: 'Drill Kilat UKK',
-                        category: 'Campuran RPL/TKJ',
+                        category: _lockedMajor ?? 'Campuran RPL/TKJ',
                         difficulty: 'Drill Cepat',
                         durationMinutes: 20,
                       ),
@@ -364,10 +385,16 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                      builder: (_) => const LatihanSoalScreen(
-                        packageId: UkkQuestionBank.webPackageId,
-                        packageTitle: 'Studi Kasus Pemrograman Web',
-                        category: 'Pemrograman Web',
+                      builder: (_) => LatihanSoalScreen(
+                        packageId: _lockedMajor == 'TKJ'
+                            ? UkkQuestionBank.tkjPackageId
+                            : UkkQuestionBank.webPackageId,
+                        packageTitle: _lockedMajor == 'TKJ'
+                            ? 'Studi Kasus Jaringan Komputer'
+                            : 'Studi Kasus Pemrograman Web',
+                        category: _lockedMajor == 'TKJ'
+                            ? 'Jaringan Komputer'
+                            : 'Pemrograman Web',
                         difficulty: 'Kasus UKK',
                         durationMinutes: 45,
                       ),
@@ -417,9 +444,9 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 14),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.adaptiveCard(context),
           borderRadius: BorderRadius.circular(14),
-          border: Border.all(color: AppColors.borderLight),
+          border: Border.all(color: AppColors.adaptiveBorder(context)),
           boxShadow: [
             BoxShadow(
               color: Colors.black.withValues(alpha: 0.02),
@@ -444,7 +471,7 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
               style: AppTextStyles.caption.copyWith(
                 fontWeight: FontWeight.bold,
                 fontSize: 12,
-                color: AppColors.textPrimary,
+                color: AppColors.adaptiveTextPrimary(context),
               ),
               textAlign: TextAlign.center,
             ),
@@ -483,16 +510,20 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
               }
             },
             selectedColor: AppColors.primaryBlue,
-            backgroundColor: Colors.white,
+            backgroundColor: AppColors.adaptiveCard(context),
             labelStyle: AppTextStyles.caption.copyWith(
-              color: isSelected ? Colors.white : AppColors.textSecondary,
+              color: isSelected
+                  ? Colors.white
+                  : AppColors.adaptiveTextSecondary(context),
               fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
               fontSize: 12,
             ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
               side: BorderSide(
-                color: isSelected ? AppColors.primaryBlue : AppColors.borderLight,
+                color: isSelected
+                    ? AppColors.primaryBlue
+                    : AppColors.adaptiveBorder(context),
               ),
             ),
             showCheckmark: false,
@@ -576,9 +607,9 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
           padding: const EdgeInsets.all(24),
           alignment: Alignment.center,
           decoration: BoxDecoration(
-            color: Colors.white,
+            color: AppColors.adaptiveCard(context),
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: AppColors.borderLight),
+            border: Border.all(color: AppColors.adaptiveBorder(context)),
           ),
           child: Column(
             children: [
@@ -602,9 +633,9 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.02),
@@ -748,9 +779,9 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,

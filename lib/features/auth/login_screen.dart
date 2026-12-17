@@ -946,8 +946,8 @@ class _LoginScreenState extends State<LoginScreen> {
           child: OutlinedButton(
             onPressed: _handleGoogleAuth,
             style: OutlinedButton.styleFrom(
-              backgroundColor: Colors.white,
-              side: const BorderSide(color: AppColors.borderLight),
+              backgroundColor: AppColors.adaptiveCard(context),
+              side: BorderSide(color: AppColors.adaptiveBorder(context)),
               padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(10),
@@ -964,7 +964,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       : 'Daftar dengan Akun Google',
                   style: AppTextStyles.bodyText1.copyWith(
                     fontWeight: FontWeight.w600,
-                    color: AppColors.textPrimary,
+                    color: AppColors.adaptiveTextPrimary(context),
                   ),
                 ),
               ],
@@ -1422,22 +1422,27 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(height: 8),
           TextField(
             controller: _registerNameController,
+            style: TextStyle(color: AppColors.adaptiveTextPrimary(context)),
             decoration: InputDecoration(
               hintText: 'Masukkan nama lengkap',
               hintStyle: AppTextStyles.bodyText1.copyWith(
-                color: AppColors.textPrimary,
-                fontWeight: FontWeight.w600,
+                color: AppColors.adaptiveTextSecondary(context),
+                fontWeight: FontWeight.w500,
               ),
               prefixIcon: const Icon(Icons.person_outline),
               filled: true,
-              fillColor: AppColors.backgroundLight,
+              fillColor: AppColors.adaptiveSurface(context),
               border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: AppColors.borderLight),
+                borderSide: BorderSide(color: AppColors.adaptiveBorder(context)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(8),
+                borderSide: BorderSide(color: AppColors.adaptiveBorder(context)),
               ),
               disabledBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(8),
-                borderSide: const BorderSide(color: AppColors.borderLight),
+                borderSide: BorderSide(color: AppColors.adaptiveBorder(context)),
               ),
             ),
           ),
@@ -1475,9 +1480,9 @@ class _LoginScreenState extends State<LoginScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.backgroundLight,
+              color: AppColors.adaptiveSurface(context),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppColors.borderLight),
+              border: Border.all(color: AppColors.adaptiveBorder(context)),
             ),
             child: Row(
               children: [
@@ -1578,9 +1583,9 @@ class _LoginScreenState extends State<LoginScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.backgroundLight,
+              color: AppColors.adaptiveSurface(context),
               borderRadius: BorderRadius.circular(8),
-              border: Border.all(color: AppColors.borderLight),
+              border: Border.all(color: AppColors.adaptiveBorder(context)),
             ),
             child: Row(
               children: [
@@ -1608,7 +1613,7 @@ class _LoginScreenState extends State<LoginScreen> {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.borderLight,
+                              color: AppColors.adaptiveBorder(context),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
