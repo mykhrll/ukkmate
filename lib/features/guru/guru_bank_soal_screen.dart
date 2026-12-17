@@ -99,9 +99,11 @@ class _GuruBankSoalScreenState extends State<GuruBankSoalScreen> {
                       width: double.infinity,
                       padding: const EdgeInsets.all(20),
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: AppColors.adaptiveCard(context),
                         borderRadius: BorderRadius.circular(14),
-                        border: Border.all(color: AppColors.borderLight),
+                        border: Border.all(
+                          color: AppColors.adaptiveBorder(context),
+                        ),
                       ),
                       child: Column(
                         children: [
@@ -378,10 +380,14 @@ class _GuruBankSoalScreenState extends State<GuruBankSoalScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primaryBlue : Colors.white,
+          color: isSelected
+              ? AppColors.primaryBlue
+              : AppColors.adaptiveCard(context),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppColors.primaryBlue : AppColors.borderLight,
+            color: isSelected
+                ? AppColors.primaryBlue
+                : AppColors.adaptiveBorder(context),
           ),
         ),
         child: Row(
@@ -395,7 +401,9 @@ class _GuruBankSoalScreenState extends State<GuruBankSoalScreen> {
             Text(
               label,
               style: TextStyle(
-                color: isSelected ? Colors.white : AppColors.textPrimary,
+                color: isSelected
+                    ? Colors.white
+                    : AppColors.adaptiveTextPrimary(context),
                 fontWeight: isSelected ? FontWeight.bold : FontWeight.w500,
                 fontSize: 11,
               ),
@@ -467,7 +475,7 @@ class _GuruBankSoalScreenState extends State<GuruBankSoalScreen> {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 12),
               decoration: BoxDecoration(
-                color: AppColors.backgroundLight,
+                color: AppColors.adaptiveSurface(context),
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Row(
@@ -526,8 +534,8 @@ class _GuruBankSoalScreenState extends State<GuruBankSoalScreen> {
                   child: OutlinedButton.icon(
                     onPressed: () => _showScheduleDialog(title),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.textPrimary,
-                      side: const BorderSide(color: AppColors.borderLight),
+                      foregroundColor: AppColors.adaptiveTextPrimary(context),
+                      side: BorderSide(color: AppColors.adaptiveBorder(context)),
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
@@ -1408,10 +1416,12 @@ class _GuruBankSoalScreenState extends State<GuruBankSoalScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.adaptiveSurface(context),
           borderRadius: BorderRadius.circular(8),
           border: Border.all(
-            color: value ? AppColors.primaryBlue : AppColors.borderLight,
+            color: value
+                ? AppColors.primaryBlue
+                : AppColors.adaptiveBorder(context),
           ),
         ),
         child: Row(
@@ -1449,17 +1459,23 @@ class _GuruBankSoalScreenState extends State<GuruBankSoalScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.primaryBlue : Colors.white,
+            color: isSelected
+                ? AppColors.primaryBlue
+                : AppColors.adaptiveSurface(context),
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
-              color: isSelected ? AppColors.primaryBlue : AppColors.borderLight,
+              color: isSelected
+                  ? AppColors.primaryBlue
+                  : AppColors.adaptiveBorder(context),
             ),
           ),
           alignment: Alignment.center,
           child: Text(
             label,
             style: TextStyle(
-              color: isSelected ? Colors.white : AppColors.textPrimary,
+              color: isSelected
+                  ? Colors.white
+                  : AppColors.adaptiveTextPrimary(context),
               fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
               fontSize: 11,
             ),
@@ -1508,14 +1524,16 @@ class _GuruBankSoalScreenState extends State<GuruBankSoalScreen> {
 
   Widget _buildBottomNav(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: AppColors.borderLight, width: 1)),
+      decoration: BoxDecoration(
+        color: AppColors.adaptiveCard(context),
+        border: Border(
+          top: BorderSide(color: AppColors.adaptiveBorder(context), width: 1),
+        ),
       ),
       child: BottomNavigationBar(
         currentIndex: 1,
         type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.adaptiveCard(context),
         elevation: 0,
         selectedItemColor: AppColors.primaryBlue,
         unselectedItemColor: AppColors.textSecondary,

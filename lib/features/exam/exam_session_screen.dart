@@ -343,7 +343,7 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
 
   Widget _buildProgressIndicator() {
     return Container(
-      color: Colors.white,
+      color: AppColors.adaptiveBorder(context),
       width: double.infinity,
       height: 4,
       child: FractionallySizedBox(
@@ -360,9 +360,9 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
       width: double.infinity,
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
+        border: Border.all(color: AppColors.adaptiveBorder(context)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -387,6 +387,7 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
             style: AppTextStyles.bodyText1.copyWith(
               height: 1.5,
               fontWeight: FontWeight.w500,
+              color: AppColors.adaptiveTextPrimary(context),
             ),
           ),
         ],
@@ -413,13 +414,13 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
                 color: isSelected
-                    ? AppColors.primaryBlue.withValues(alpha: 0.05)
-                    : Colors.white,
+                    ? AppColors.primaryBlue.withValues(alpha: 0.12)
+                    : AppColors.adaptiveCard(context),
                 borderRadius: BorderRadius.circular(12),
                 border: Border.all(
                   color: isSelected
                       ? AppColors.primaryBlue
-                      : AppColors.borderLight,
+                      : AppColors.adaptiveBorder(context),
                   width: isSelected ? 2 : 1,
                 ),
               ),
@@ -445,7 +446,7 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
                       style: AppTextStyles.bodyText2.copyWith(
                         color: isSelected
                             ? AppColors.primaryBlue
-                            : AppColors.textPrimary,
+                            : AppColors.adaptiveTextPrimary(context),
                         fontWeight: isSelected
                             ? FontWeight.bold
                             : FontWeight.normal,
@@ -466,9 +467,11 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: AppColors.borderLight)),
+      decoration: BoxDecoration(
+        color: AppColors.adaptiveCard(context),
+        border: Border(
+          top: BorderSide(color: AppColors.adaptiveBorder(context)),
+        ),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -521,6 +524,7 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
   void _showQuestionGrid() {
     showModalBottomSheet<void>(
       context: context,
+      backgroundColor: AppColors.adaptiveCard(context),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -565,14 +569,14 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
                               ? AppColors.primaryBlue
                               : (isAnswered
                                     ? AppColors.successGreenBg
-                                    : Colors.white),
+                                    : AppColors.adaptiveSurface(context)),
                           borderRadius: BorderRadius.circular(8),
                           border: Border.all(
                             color: isCurrent
                                 ? AppColors.primaryBlue
                                 : (isAnswered
                                       ? AppColors.primaryGreen
-                                      : AppColors.borderLight),
+                                      : AppColors.adaptiveBorder(context)),
                           ),
                         ),
                         child: Text(
@@ -582,7 +586,7 @@ class _ExamSessionScreenState extends State<ExamSessionScreen> {
                                 ? Colors.white
                                 : (isAnswered
                                       ? AppColors.successGreenText
-                                      : AppColors.textPrimary),
+                                      : AppColors.adaptiveTextPrimary(context)),
                             fontWeight: isCurrent || isAnswered
                                 ? FontWeight.bold
                                 : FontWeight.normal,

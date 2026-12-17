@@ -248,7 +248,7 @@ class _LatihanSoalScreenState extends State<LatihanSoalScreen> {
   Widget _buildTopicBar() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-      color: Colors.white,
+      color: AppColors.adaptiveCard(context),
       child: Row(
         children: [
           Container(
@@ -310,7 +310,7 @@ class _LatihanSoalScreenState extends State<LatihanSoalScreen> {
   Widget _buildProgressBar() {
     final total = _questions.length;
     return Container(
-      color: Colors.white,
+      color: AppColors.adaptiveCard(context),
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: Column(
         children: [
@@ -321,6 +321,7 @@ class _LatihanSoalScreenState extends State<LatihanSoalScreen> {
                 '${_currentIndex + 1}/$total',
                 style: AppTextStyles.caption.copyWith(
                   fontWeight: FontWeight.bold,
+                  color: AppColors.adaptiveTextPrimary(context),
                 ),
               ),
             ],
@@ -330,7 +331,7 @@ class _LatihanSoalScreenState extends State<LatihanSoalScreen> {
             borderRadius: BorderRadius.circular(4),
             child: LinearProgressIndicator(
               value: (_currentIndex + 1) / total,
-              backgroundColor: const Color(0xFFE5E7EB),
+              backgroundColor: AppColors.adaptiveBorder(context),
               color: AppColors.primaryBlue,
               minHeight: 6,
             ),
@@ -342,12 +343,12 @@ class _LatihanSoalScreenState extends State<LatihanSoalScreen> {
 
   Widget _buildQuestionInfo(UkkQuestion current) {
     return Container(
-      color: Colors.white,
+      color: AppColors.adaptiveCard(context),
       padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
         decoration: BoxDecoration(
-          color: AppColors.backgroundLight,
+          color: AppColors.adaptiveSurface(context),
           borderRadius: BorderRadius.circular(8),
         ),
         child: Row(
@@ -375,19 +376,23 @@ class _LatihanSoalScreenState extends State<LatihanSoalScreen> {
 
   Widget _buildQuestionText(UkkQuestion current) {
     return Container(
-      color: Colors.white,
+      color: AppColors.adaptiveCard(context),
       width: double.infinity,
       padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
       child: Text(
         current.questionText,
-        style: AppTextStyles.bodyText1.copyWith(fontSize: 15, height: 1.6),
+        style: AppTextStyles.bodyText1.copyWith(
+          fontSize: 15,
+          height: 1.6,
+          color: AppColors.adaptiveTextPrimary(context),
+        ),
       ),
     );
   }
 
   Widget _buildAnswerOptions(UkkQuestion current, int? selectedAnswer) {
     return Container(
-      color: Colors.white,
+      color: AppColors.adaptiveCard(context),
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
       child: Column(
         children: List.generate(current.options.length, (index) {
@@ -396,17 +401,17 @@ class _LatihanSoalScreenState extends State<LatihanSoalScreen> {
           final reveal = _showAnswer && selectedAnswer != null;
           final letter = String.fromCharCode(65 + index);
 
-          Color borderColor = AppColors.borderLight;
-          Color bgColor = Colors.white;
+          Color borderColor = AppColors.adaptiveBorder(context);
+          Color bgColor = AppColors.adaptiveSurface(context);
           if (reveal && isCorrect) {
             borderColor = AppColors.primaryGreen;
-            bgColor = AppColors.successGreenBg.withValues(alpha: 0.45);
+            bgColor = AppColors.primaryGreen.withValues(alpha: 0.16);
           } else if (reveal && isSelected && !isCorrect) {
             borderColor = AppColors.errorRed;
-            bgColor = AppColors.errorRed.withValues(alpha: 0.08);
+            bgColor = AppColors.errorRed.withValues(alpha: 0.12);
           } else if (isSelected) {
             borderColor = AppColors.primaryBlue;
-            bgColor = AppColors.primaryBlue.withValues(alpha: 0.06);
+            bgColor = AppColors.primaryBlue.withValues(alpha: 0.12);
           }
 
           return GestureDetector(
@@ -428,7 +433,7 @@ class _LatihanSoalScreenState extends State<LatihanSoalScreen> {
                     decoration: BoxDecoration(
                       color: isSelected
                           ? AppColors.primaryBlue
-                          : AppColors.backgroundLight,
+                          : AppColors.adaptiveCard(context),
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
@@ -438,7 +443,7 @@ class _LatihanSoalScreenState extends State<LatihanSoalScreen> {
                         fontWeight: FontWeight.bold,
                         color: isSelected
                             ? Colors.white
-                            : AppColors.textPrimary,
+                            : AppColors.adaptiveTextPrimary(context),
                       ),
                     ),
                   ),
@@ -446,7 +451,10 @@ class _LatihanSoalScreenState extends State<LatihanSoalScreen> {
                   Expanded(
                     child: Text(
                       current.options[index],
-                      style: AppTextStyles.bodyText2.copyWith(height: 1.4),
+                      style: AppTextStyles.bodyText2.copyWith(
+                        height: 1.4,
+                        color: AppColors.adaptiveTextPrimary(context),
+                      ),
                     ),
                   ),
                 ],
@@ -510,7 +518,10 @@ class _LatihanSoalScreenState extends State<LatihanSoalScreen> {
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppColors.adaptiveCard(context),
+        border: Border(
+          top: BorderSide(color: AppColors.adaptiveBorder(context)),
+        ),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.05),
@@ -523,26 +534,33 @@ class _LatihanSoalScreenState extends State<LatihanSoalScreen> {
         mainAxisSize: MainAxisSize.min,
         children: [
           Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Row(
-                children: [
-                  Text(
-                    'Navigasi Cepat: ',
-                    style: AppTextStyles.caption.copyWith(fontSize: 11),
-                  ),
-                  for (int i = 0; i < _questions.length; i++) ...[
-                    const SizedBox(width: 4),
-                    GestureDetector(
-                      onTap: () => setState(() => _currentIndex = i),
-                      child: _buildNavDot(
-                        '${i + 1}',
-                        i == _currentIndex,
-                        _selectedAnswers.containsKey(i),
+              Expanded(
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    children: [
+                      Text(
+                        'Navigasi Cepat: ',
+                        style: AppTextStyles.caption.copyWith(
+                          fontSize: 11,
+                          color: AppColors.adaptiveTextSecondary(context),
+                        ),
                       ),
-                    ),
-                  ],
-                ],
+                      for (int i = 0; i < _questions.length; i++) ...[
+                        const SizedBox(width: 4),
+                        GestureDetector(
+                          onTap: () => setState(() => _currentIndex = i),
+                          child: _buildNavDot(
+                            '${i + 1}',
+                            i == _currentIndex,
+                            _selectedAnswers.containsKey(i),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
               ),
               TextButton(
                 onPressed: () => setState(() => _showAnswer = !_showAnswer),
@@ -562,12 +580,12 @@ class _LatihanSoalScreenState extends State<LatihanSoalScreen> {
                       ? () => setState(() => _currentIndex--)
                       : null,
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textPrimary,
+                    foregroundColor: AppColors.adaptiveTextPrimary(context),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    side: const BorderSide(color: AppColors.borderLight),
+                    side: BorderSide(color: AppColors.adaptiveBorder(context)),
                   ),
                   icon: const Icon(Icons.chevron_left, size: 18),
                   label: const Text(
@@ -635,12 +653,14 @@ class _LatihanSoalScreenState extends State<LatihanSoalScreen> {
             ? AppColors.primaryBlue
             : (isAnswered
                   ? AppColors.successGreenBg
-                  : AppColors.backgroundLight),
+                  : AppColors.adaptiveSurface(context)),
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
           color: isActive
               ? AppColors.primaryBlue
-              : (isAnswered ? AppColors.primaryGreen : AppColors.borderLight),
+              : (isAnswered
+                    ? AppColors.primaryGreen
+                    : AppColors.adaptiveBorder(context)),
         ),
       ),
       alignment: Alignment.center,
@@ -651,7 +671,7 @@ class _LatihanSoalScreenState extends State<LatihanSoalScreen> {
               ? Colors.white
               : (isAnswered
                     ? AppColors.successGreenText
-                    : AppColors.textSecondary),
+                    : AppColors.adaptiveTextSecondary(context)),
           fontWeight: isActive || isAnswered
               ? FontWeight.bold
               : FontWeight.normal,

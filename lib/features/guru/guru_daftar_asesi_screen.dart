@@ -499,10 +499,14 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.primaryBlue : Colors.white,
+          color: isSelected
+              ? AppColors.primaryBlue
+              : AppColors.adaptiveCard(context),
           borderRadius: BorderRadius.circular(20),
           border: Border.all(
-            color: isSelected ? AppColors.primaryBlue : AppColors.borderLight,
+            color: isSelected
+                ? AppColors.primaryBlue
+                : AppColors.adaptiveBorder(context),
           ),
         ),
         child: Row(
@@ -516,7 +520,9 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
             Text(
               label,
               style: AppTextStyles.caption.copyWith(
-                color: isSelected ? Colors.white : AppColors.textPrimary,
+                color: isSelected
+                    ? Colors.white
+                    : AppColors.adaptiveTextPrimary(context),
                 fontWeight: FontWeight.bold,
               ),
             ),
@@ -664,12 +670,12 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
                   decoration: BoxDecoration(
                     color: _selectedStatusFilter == i
                         ? AppColors.primaryBlue
-                        : Colors.white,
+                        : AppColors.adaptiveCard(context),
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(
                       color: _selectedStatusFilter == i
                           ? AppColors.primaryBlue
-                          : AppColors.borderLight,
+                          : AppColors.adaptiveBorder(context),
                     ),
                   ),
                   child: Text(
@@ -677,7 +683,7 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
                     style: AppTextStyles.caption.copyWith(
                       color: _selectedStatusFilter == i
                           ? Colors.white
-                          : AppColors.textPrimary,
+                          : AppColors.adaptiveTextPrimary(context),
                       fontWeight: _selectedStatusFilter == i
                           ? FontWeight.bold
                           : FontWeight.normal,
@@ -1253,12 +1259,12 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
         child: OutlinedButton.icon(
           onPressed: () => _loadData(showFeedback: true),
           style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.textPrimary,
+            foregroundColor: AppColors.adaptiveTextPrimary(context),
             padding: const EdgeInsets.symmetric(vertical: 12),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(12),
             ),
-            side: const BorderSide(color: AppColors.borderLight),
+            side: BorderSide(color: AppColors.adaptiveBorder(context)),
           ),
           icon: const Icon(Icons.sync, size: 16),
           label: const Text(
@@ -1272,14 +1278,16 @@ class _GuruDaftarAsesiScreenState extends State<GuruDaftarAsesiScreen> {
 
   Widget _buildBottomNav(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: AppColors.borderLight, width: 1)),
+      decoration: BoxDecoration(
+        color: AppColors.adaptiveCard(context),
+        border: Border(
+          top: BorderSide(color: AppColors.adaptiveBorder(context), width: 1),
+        ),
       ),
       child: BottomNavigationBar(
         currentIndex: 0,
         type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.adaptiveCard(context),
         elevation: 0,
         selectedItemColor: AppColors.primaryBlue,
         unselectedItemColor: AppColors.textSecondary,

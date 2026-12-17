@@ -374,15 +374,21 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
                   child: Container(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
                     decoration: BoxDecoration(
-                      color: AppColors.backgroundLight,
+                      color: AppColors.adaptiveSurface(context),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.borderLight),
+                      border: Border.all(
+                        color: AppColors.adaptiveBorder(context),
+                      ),
                     ),
                     child: DropdownButtonHideUnderline(
                       child: DropdownButton<String>(
                         value: _selectedClass,
                         isExpanded: true,
-                        style: AppTextStyles.subtitle2.copyWith(fontSize: 12),
+                        dropdownColor: AppColors.adaptiveCard(context),
+                        style: AppTextStyles.subtitle2.copyWith(
+                          fontSize: 12,
+                          color: AppColors.adaptiveTextPrimary(context),
+                        ),
                         items: classOptions
                             .map(
                               (name) => DropdownMenuItem(
@@ -406,9 +412,11 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: AppColors.backgroundLight,
+                      color: AppColors.adaptiveSurface(context),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: AppColors.borderLight),
+                      border: Border.all(
+                        color: AppColors.adaptiveBorder(context),
+                      ),
                     ),
                     child: Row(
                       children: [
@@ -561,9 +569,11 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
                 child: Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.adaptiveCard(context),
                     borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.borderLight),
+                    border: Border.all(
+                      color: AppColors.adaptiveBorder(context),
+                    ),
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -755,12 +765,12 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
                     );
                   },
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.textPrimary,
+                    foregroundColor: AppColors.adaptiveTextPrimary(context),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    side: const BorderSide(color: AppColors.borderLight),
+                    side: BorderSide(color: AppColors.adaptiveBorder(context)),
                   ),
                   icon: const Icon(Icons.bar_chart, size: 16),
                   label: const Text(
@@ -1093,14 +1103,16 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
 
   Widget _buildBottomNav(BuildContext context) {
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: AppColors.borderLight, width: 1)),
+      decoration: BoxDecoration(
+        color: AppColors.adaptiveCard(context),
+        border: Border(
+          top: BorderSide(color: AppColors.adaptiveBorder(context), width: 1),
+        ),
       ),
       child: BottomNavigationBar(
         currentIndex: 2,
         type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.adaptiveCard(context),
         elevation: 0,
         selectedItemColor: AppColors.primaryBlue,
         unselectedItemColor: AppColors.textSecondary,

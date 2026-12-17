@@ -126,7 +126,9 @@ class _GuruPresensiScanScreenState extends State<GuruPresensiScanScreen> {
                           _scannedResult,
                           style: AppTextStyles.bodyText2.copyWith(
                             fontWeight: FontWeight.bold,
-                            color: AppColors.textPrimary,
+                            color: _isScanned
+                                ? AppColors.textPrimary
+                                : AppColors.adaptiveTextPrimary(context),
                           ),
                           textAlign: TextAlign.center,
                         ),
@@ -156,6 +158,7 @@ class _GuruPresensiScanScreenState extends State<GuruPresensiScanScreen> {
                     'Riwayat Presensi Terakhir (${_attendanceHistory.length})',
                     style: AppTextStyles.caption.copyWith(
                       fontWeight: FontWeight.bold,
+                      color: AppColors.adaptiveTextPrimary(context),
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -190,7 +193,9 @@ class _GuruPresensiScanScreenState extends State<GuruPresensiScanScreen> {
                                     child: Text(
                                       '${item['student_name'] ?? 'Peserta'} • ${item['package_title'] ?? 'CBT'}',
                                       style: AppTextStyles.caption.copyWith(
-                                        color: AppColors.textPrimary,
+                                        color: AppColors.adaptiveTextPrimary(
+                                          context,
+                                        ),
                                       ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
