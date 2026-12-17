@@ -82,7 +82,7 @@ serve(async (req: Request) => {
           ? 4096
           : 1024;
 
-    const requestBody = JSON.stringify({
+    const requestBodyWithThinking = JSON.stringify({
       systemInstruction: { parts: [{ text: systemInstruction }] },
       contents,
       generationConfig: {
@@ -90,9 +90,21 @@ serve(async (req: Request) => {
         thinkingConfig: { thinkingBudget },
       },
     });
+    const requestBodyPlain = JSON.stringify({
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents,
+      generationConfig: {
+        temperature: 0.7,
+      },
+    });
 
     const candidateModels = Array.from(
-      new Set([model, "gemini-2.5-flash", "gemini-2.5-flash-lite"]),
+      new Set([
+        model,
+        "gemini-3.5-flash-lite",
+        "gemini-3-flash-preview",
+        "gemini-3.5-flash",
+      ]),
     );
 
     let geminiRes: Response | null = null;
@@ -113,11 +125,19 @@ serve(async (req: Request) => {
         : [aiStudioUrl, vertexExpressUrl];
 
       for (const url of endpoints) {
-        const res = await fetch(url, {
+        let res = await fetch(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: requestBody,
+          body: requestBodyWithThinking,
         });
+        // Some lightweight models reject thinkingConfig (HTTP 400); retry without it.
+        if (res.status === 400) {
+          res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: requestBodyPlain,
+          });
+        }
         geminiRes = res;
         try {
           data = await res.json();

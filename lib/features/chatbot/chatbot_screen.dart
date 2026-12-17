@@ -21,10 +21,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
   static const String _sessionsPrefKey = 'ukkmate_chat_sessions_v1';
 
   static const List<Map<String, String>> _modelOptions = [
-    {'id': 'gemini-2.5-flash', 'label': 'Gemini 2.5 Flash (Free)'},
-    {'id': 'gemini-2.5-flash-lite', 'label': 'Gemini 2.5 Flash Lite (Free)'},
+    {'id': 'gemini-3.5-flash-lite', 'label': 'Gemini 3.5 Flash-Lite (Free)'},
     {'id': 'gemini-3-flash-preview', 'label': 'Gemini 3 Flash (Preview)'},
-    {'id': 'gemini-2.5-pro', 'label': 'Gemini 2.5 Pro (Kuota Pro)'},
+    {'id': 'gemini-3.5-flash', 'label': 'Gemini 3.5 Flash'},
     {'id': 'gemini-3.1-pro-preview', 'label': 'Gemini 3.1 Pro (Kuota Pro)'},
   ];
 
@@ -34,7 +33,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
 
   bool _isTyping = false;
   bool _isListening = false;
-  String _selectedModel = 'gemini-2.5-flash';
+  String _selectedModel = 'gemini-3.5-flash-lite';
   String _thinkingLevel = 'medium'; // low | medium | high
 
   Map<String, dynamic>? _profile;
@@ -382,7 +381,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
             cleanError.toLowerCase().contains('quota'));
     final diagnosticNote = (cleanError != null && cleanError.isNotEmpty)
         ? isQuotaError
-              ? '\n\n⚠️ *Kuota model AI habis (429)*: Model Pro/Preview memiliki batas kuota ketat pada API key gratis. Coba ganti model di ikon pengaturan (kanan atas) ke **Gemini 2.5 Flash (Free)** atau tunggu beberapa saat.'
+              ? '\n\n⚠️ *Kuota model AI habis (429)*: Model Pro/Preview memiliki batas kuota ketat pada API key gratis. Coba ganti model di ikon pengaturan (kanan atas) ke **Gemini 3.5 Flash-Lite (Free)** atau tunggu beberapa saat.'
               : '\n\n⚠️ *Detail teknis*: `${cleanError.length > 180 ? '${cleanError.substring(0, 180)}...' : cleanError}`'
         : '';
     return 'Terima kasih atas pertanyaannya! 💡\n\n'

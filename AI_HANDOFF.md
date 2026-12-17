@@ -9,7 +9,7 @@ Gunakan dokumen ini sebagai **konteks utama** setiap kali memulai sesi baru deng
 - **Mahasiswa / Pengembang:** Muhamad Khoirul Ramadhan (`2413025012`), Pendidikan Teknologi Informasi, Universitas Lampung.
 - **Repositori Aktif:** `https://github.com/mykhrll/ukkmate` (branch `main`).
 - **Web App Live (GitHub Pages):** `https://mykhrll.github.io/ukkmate/`.
-- **Versi Saat Ini:** `v0.3.1+44` (`pubspec.yaml` & `lib/core/constants/app_version.dart`).
+- **Versi Saat Ini:** `v0.3.2+45` (`pubspec.yaml` & `lib/core/constants/app_version.dart`).
 - **Stack Teknologi:**
   - **Frontend:** Flutter / Dart (Android, iOS, & Web App PWA).
   - **Auth:** Firebase Authentication (Email/Password, Google Sign-In native) + resolusi login 10-digit NISN siswa & 18-digit NIP guru via RPC Supabase (`resolve_login_email`).
@@ -47,6 +47,6 @@ Salin teks di bawah ini dan kirim sebagai pesan pertama ke AI baru:
 
 > Saya sedang mengembangkan proyek Flutter **UKKMate** di workspace ini. Sebelum melakukan perubahan apa pun, baca `AGENTS.md`, `AI_HANDOFF.md`, `README.md`, dan `AI_DECLARATION.md` untuk memahami aturan wajib (versioning bertahap `0.2.z+build`, validasi `flutter analyze` & `flutter test`, update dokumentasi, commit deskriptif, dan push otomatis ke `origin main` tanpa menyentuh `.env` atau `outputs/`).
 >
-> Status terakhir proyek ada di versi **v0.3.1+44** (Minggu ke-11 & 12 — Menuju UAS v1.0.0): autentikasi Firebase + Supabase RLS (termasuk Google Sign-In popup Web), login NISN/NIP, validasi NISN & jenis kelamin (`nisn_registry`, `users.jenis_kelamin`, avatar gender otomatis di semua layar), Portal Guru CRUD penuh (materi + upload PDF, paket/butir soal + hapus soal, kelas, unduh tugas), Presensi QR Code CBT, Tema Terang/Gelap adaptif menyeluruh, Chatbot Gemini Edge Function (`gemini-chat` dengan fallback otomatis ke `gemini-2.5-flash` saat kuota 429, model 2.5 & 3/3.1 Preview, thinking mode, lampiran, suara, riwayat chat), Autofill + Session Cookies lintas platform, dan deploy Web App ke GitHub Pages.
+> Status terakhir proyek ada di versi **v0.3.2+45** (Minggu ke-11 & 12 — Menuju UAS v1.0.0): autentikasi Firebase + Supabase RLS (termasuk Google Sign-In popup Web), login NISN/NIP, validasi NISN & jenis kelamin (`nisn_registry`, `users.jenis_kelamin`, avatar gender otomatis di semua layar), Portal Guru CRUD penuh (materi + upload PDF, paket/butir soal + hapus soal, kelas, unduh tugas), Presensi QR Code CBT, Tema Terang/Gelap adaptif menyeluruh, Chatbot Gemini Edge Function (`gemini-chat` dengan default `gemini-3.5-flash-lite`, fallback otomatis saat 429/404, auto-retry tanpa `thinkingConfig` saat HTTP 400, thinking mode, lampiran, suara, riwayat chat), Autofill + Session Cookies lintas platform, dan deploy Web App ke GitHub Pages.
 >
 > Tugas yang ingin saya lanjutkan sekarang adalah: **[TULIS TUGAS / BUG / FITUR YANG INGIN DIKERJAKAN DI SINI]**.
