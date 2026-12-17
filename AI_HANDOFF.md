@@ -37,7 +37,7 @@ Setiap asisten AI **WAJIB** mematuhi `AGENTS.md`:
 - `lib/core/theme/theme_service.dart`, `app_colors.dart`, `app_text_styles.dart` — Tema Terang/Gelap/Sistem & warna adaptif.
 - `lib/features/auth/login_screen.dart` — Login terpadu (Email/NISN/NIP + Google Sign-In + `AutofillGroup`) & daftar siswa dengan pilihan jurusan (`RPL`/`TKJ`).
 - `lib/features/guru/` — Portal Guru: `guru_dashboard_screen.dart`, `guru_daftar_asesi_screen.dart`, `guru_bank_soal_screen.dart`, `guru_presensi_scan_screen.dart`, `guru_pengaturan_screen.dart`.
-- `supabase/migrations/` — 8 file migration berurutan (`202611120001` s/d `202612090002`).
+- `supabase/migrations/` — 9 file migration berurutan (`202611120001` s/d `202612170001`) & `supabase/functions/gemini-chat/index.ts`.
 - `.github/workflows/` — `supabase_keepalive.yml` (anti auto-pause) & `deploy_web_pages.yml` (deploy Web App ke GitHub Pages).
 
 ---
