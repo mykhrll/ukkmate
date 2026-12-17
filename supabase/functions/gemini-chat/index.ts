@@ -91,34 +91,43 @@ serve(async (req: Request) => {
       },
     });
 
-    const vertexExpressUrl =
-      `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-    const aiStudioUrl =
-      `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
-    // AQ.-prefixed keys from Google AI Studio / Vertex Express use aiplatform.googleapis.com,
-    // while AIza... keys use generativelanguage.googleapis.com. Try primary then fallback.
-    const endpoints = apiKey.startsWith("AQ.")
-      ? [vertexExpressUrl, aiStudioUrl]
-      : [aiStudioUrl, vertexExpressUrl];
+    const candidateModels = Array.from(
+      new Set([model, "gemini-2.5-flash", "gemini-2.5-flash-lite"]),
+    );
 
     let geminiRes: Response | null = null;
     // deno-lint-ignore no-explicit-any
     let data: any = {};
-    for (const url of endpoints) {
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: requestBody,
-      });
-      geminiRes = res;
-      try {
-        data = await res.json();
-      } catch {
-        data = {};
-      }
-      if (res.ok) {
-        break;
+    let usedModel = model;
+
+    outer: for (const candidateModel of candidateModels) {
+      const vertexExpressUrl =
+        `https://aiplatform.googleapis.com/v1/publishers/google/models/${encodeURIComponent(candidateModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+      const aiStudioUrl =
+        `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(candidateModel)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+
+      // AQ.-prefixed keys from Google AI Studio / Vertex Express use aiplatform.googleapis.com,
+      // while AIza... keys use generativelanguage.googleapis.com. Try primary then fallback.
+      const endpoints = apiKey.startsWith("AQ.")
+        ? [vertexExpressUrl, aiStudioUrl]
+        : [aiStudioUrl, vertexExpressUrl];
+
+      for (const url of endpoints) {
+        const res = await fetch(url, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: requestBody,
+        });
+        geminiRes = res;
+        try {
+          data = await res.json();
+        } catch {
+          data = {};
+        }
+        if (res.ok) {
+          usedModel = candidateModel;
+          break outer;
+        }
       }
     }
 
@@ -146,7 +155,7 @@ serve(async (req: Request) => {
     return new Response(
       JSON.stringify({
         reply: reply || "Maaf, AI belum menghasilkan jawaban.",
-        model,
+        model: usedModel,
         thinkingLevel,
       }),
       {
