@@ -9,7 +9,7 @@ Gunakan dokumen ini sebagai **konteks utama** setiap kali memulai sesi baru deng
 - **Mahasiswa / Pengembang:** Muhamad Khoirul Ramadhan (`2413025012`), Pendidikan Teknologi Informasi, Universitas Lampung.
 - **Repositori Aktif:** `https://github.com/mykhrll/ukkmate` (branch `main`).
 - **Web App Live (GitHub Pages):** `https://mykhrll.github.io/ukkmate/`.
-- **Versi Saat Ini:** `v0.3.4+47` (`pubspec.yaml` & `lib/core/constants/app_version.dart`).
+- **Versi Saat Ini:** `v0.3.5+48` (`pubspec.yaml` & `lib/core/constants/app_version.dart`).
 - **Stack Teknologi:**
   - **Frontend:** Flutter / Dart (Android, iOS, & Web App PWA).
   - **Auth:** Firebase Authentication (Email/Password, Google Sign-In native) + resolusi login 10-digit NISN siswa & 18-digit NIP guru via RPC Supabase (`resolve_login_email`).

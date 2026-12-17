@@ -97,7 +97,7 @@ class InteractiveTourOverlay extends StatelessWidget {
                 // Main Popup Card
                 Container(
                   decoration: BoxDecoration(
-                    color: Colors.white,
+                    color: AppColors.adaptiveCard(context),
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
@@ -144,10 +144,10 @@ class InteractiveTourOverlay extends StatelessWidget {
                                 color: Colors.grey.withValues(alpha: 0.12),
                                 shape: BoxShape.circle,
                               ),
-                              child: const Icon(
+                              child: Icon(
                                 Icons.close,
                                 size: 18,
-                                color: AppColors.textSecondary,
+                                color: AppColors.adaptiveTextSecondary(context),
                               ),
                             ),
                           ),
@@ -179,7 +179,7 @@ class InteractiveTourOverlay extends StatelessWidget {
                                   style: AppTextStyles.headline3.copyWith(
                                     fontSize: 16,
                                     fontWeight: FontWeight.bold,
-                                    color: AppColors.textPrimary,
+                                    color: AppColors.adaptiveTextPrimary(context),
                                   ),
                                 ),
                                 const SizedBox(height: 4),
@@ -188,7 +188,7 @@ class InteractiveTourOverlay extends StatelessWidget {
                                   style: AppTextStyles.bodyText2.copyWith(
                                     fontSize: 13,
                                     height: 1.35,
-                                    color: AppColors.textSecondary,
+                                    color: AppColors.adaptiveTextSecondary(context),
                                   ),
                                 ),
                               ],
@@ -236,7 +236,7 @@ class InteractiveTourOverlay extends StatelessWidget {
                                   child: Text(
                                     'Kembali',
                                     style: AppTextStyles.caption.copyWith(
-                                      color: AppColors.textSecondary,
+                                      color: AppColors.adaptiveTextSecondary(context),
                                       fontWeight: FontWeight.w600,
                                     ),
                                   ),
@@ -288,7 +288,7 @@ class InteractiveTourOverlay extends StatelessWidget {
                   child: CustomPaint(
                     painter: _ArrowPainter(
                       arrowX: localArrowX,
-                      color: Colors.white,
+                      color: AppColors.adaptiveCard(context),
                       borderColor: step.color.withValues(alpha: 0.25),
                     ),
                   ),
