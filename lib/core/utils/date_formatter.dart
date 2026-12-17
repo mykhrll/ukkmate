@@ -46,8 +46,9 @@ class DateFormatter {
 
     final dayName = days[now.weekday - 1];
     final monthName = months[now.month - 1];
+    final timeStr = DateFormat('HH:mm:ss').format(now);
 
-    return '$dayName, ${now.day} $monthName ${now.year} • WIB';
+    return '$dayName, ${now.day} $monthName ${now.year} • $timeStr WIB';
   }
 
   /// Returns short date e.g. "24 Okt 2026"

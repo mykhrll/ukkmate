@@ -8,7 +8,7 @@
 > **Nama:** Muhamad Khoirul Ramadhan  
 > **NPM:** 2413025012  
 > **Program Studi:** Pendidikan Teknologi Informasi  
-> **Versi Aplikasi:** v0.3.5+48
+> **Versi Aplikasi:** v0.3.6+49
 > **Tautan Repositori:** https://github.com/mykhrll/ukkmate  
 
 ---
@@ -218,6 +218,20 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
     - Menambahkan Supabase Edge Function `supabase/functions/gemini-chat/index.ts` agar `GEMINI_API_KEY` disimpan aman di Supabase Secrets (tidak pernah tertanam di kode klien).
     - Memperbarui `ChatBotScreen` dengan pilihan model AI (`Gemini 2.5 Flash (Free)`, `Flash Lite`, `Pro`, `Gemini 3.0 Flash Preview`), mode penalaran (`Low` / `Medium` / `High`), riwayat obrolan persisten (tambah, ubah nama, hapus), lampiran foto/PDF/file (`file_picker`), dan input pesan suara (`speech_to_text`).
     - Menambahkan migration `202612170001_week12_gender_and_nisn_registry.sql` (`users.jenis_kelamin`, tabel `nisn_registry`, & RPC `lookup_nisn_registry`), pemilih **Jenis Kelamin (`L`/`P`)** di pendaftaran & `ProfilSiswaScreen`, pemetaan avatar otomatis `BackendConfig.defaultAvatarAsset()`, serta perbaikan kartu putih & kontras teks Mode Gelap yang tersisa.
+
+33. **Dukungan Key `AQ.`, Fallback Kuota 429/404, & Model Aktif Gemini 3.5 (v0.3.0 – v0.3.2+45 — Minggu ke-11 & 12):**
+    - Menaikkan versi minor ke `v0.3.x` sebagai tahap akhir menuju `v1.0.0` saat UAS.
+    - Menambahkan dukungan endpoint Vertex AI Express (`aiplatform.googleapis.com`) untuk API key berawalan `AQ.`, fallback berantai saat kuota `429` / model usang `404`, auto-retry tanpa `thinkingConfig` saat `HTTP 400`, serta memperbarui daftar model aktif menjadi **`gemini-3.5-flash-lite`** (default Free), `gemini-3-flash-preview`, `gemini-3.5-flash`, dan `gemini-3.1-pro-preview`.
+    - Menambahkan `UserAvatarBadge` untuk menyinkronkan avatar pojok berdasarkan `jenis_kelamin` di seluruh layar siswa & guru, serta memperbaiki Mode Gelap `MenuCard` dan `SettingsItem`.
+
+34. **Pemeliharaan Pra-UAS, Penguncian Elemen Jurusan, & Keamanan Izin Android (v0.3.3 – v0.3.5+48 — Minggu UAS):**
+    - Menyinkronkan Mode Gelap di seluruh layar siswa (`LatihanMandiriScreen`, `LatihanScreen`, `MateriScreen`, `TugasScreen`, `RiwayatScreen`, `BantuanScreen`, `StatusSinkronisasiScreen`, `ExamSessionScreen`, `LatihanSoalScreen`, `ProfilSiswaScreen`, `LoginScreen`), kotak panduan interaktif (`InteractiveTourOverlay`), serta Portal Guru (`GuruDashboardScreen`, `GuruDaftarAsesiScreen`, `GuruBankSoalScreen`, `GuruPresensiScanScreen`).
+    - Mengunci elemen latihan/materi sesuai jurusan siswa (`RPL`/`TKJ`), mengganti *Live Chat Admin* menjadi **Chat Guru Pendamping**, mengaktifkan tombol notifikasi Beranda & kalender/pengingat Tugas, serta menambahkan `AppPermissionService` (`permission_handler`) dan flag keamanan `allowBackup="false"` / `usesCleartextTraffic="false"` di `AndroidManifest.xml`.
+
+35. **Perbaikan Offline-First, Google Sign-In Android, & Jam Real-Time WIB (v0.3.6+49 — Minggu UAS):**
+    - Menambahkan `serverClientId` (Web OAuth Client ID dari `google-services.json`) pada `GoogleSignIn` di `BackendConfig` agar login Google di Android mengembalikan ID token dengan benar.
+    - Memperbaiki sinkronisasi profil & jurusan saat **mode offline** (`BackendConfig.getCurrentProfile()`, `getLockedStudentMajor()`, dan penanda `offline_packages_synced` di `OfflineSyncService`) agar nama akun, jurusan terkunci (`RPL`/`TKJ`), serta daftar paket kosong/terfilter tetap akurat saat offline.
+    - Memperbarui `DateFormatter.getCurrentFullDateWithWib()` dan `HomeScreen` dengan timer real-time (`HH:mm:ss WIB`) serta memperbaiki kotak putih nilai statistik paket di `LatihanScreen` pada Mode Gelap.
 
 ---
 

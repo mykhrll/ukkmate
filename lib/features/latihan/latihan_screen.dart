@@ -743,8 +743,9 @@ class _LatihanScreenState extends State<LatihanScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: AppColors.backgroundLight,
+              color: AppColors.adaptiveSurface(context),
               borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: AppColors.adaptiveBorder(context)),
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceAround,

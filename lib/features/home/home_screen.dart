@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
@@ -26,11 +27,25 @@ class _HomeScreenState extends State<HomeScreen> {
   Map<String, dynamic>? _profile;
   List<Map<String, dynamic>> _examResults = const [];
   int _points = 0;
+  Timer? _clockTimer;
+  String _currentDateTimeText = DateFormatter.getCurrentFullDateWithWib();
 
   @override
   void initState() {
     super.initState();
     _loadDashboardData();
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (_) {
+      if (!mounted) return;
+      setState(() {
+        _currentDateTimeText = DateFormatter.getCurrentFullDateWithWib();
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _clockTimer?.cancel();
+    super.dispose();
   }
 
   Future<void> _loadDashboardData() async {
@@ -281,7 +296,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
               ),
               Text(
-                DateFormatter.getCurrentFullDateWithWib(),
+                _currentDateTimeText,
                 style: AppTextStyles.caption.copyWith(
                   color: Colors.white.withValues(alpha: 0.9),
                   fontSize: 10,

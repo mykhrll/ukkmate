@@ -20,7 +20,12 @@ class BackendConfig {
   static bool _initialized = false;
   static final firebase_auth.FirebaseAuth _firebaseAuth =
       firebase_auth.FirebaseAuth.instance;
-  static final GoogleSignIn _googleSignIn = GoogleSignIn(scopes: ['email']);
+  static final GoogleSignIn _googleSignIn = GoogleSignIn(
+    scopes: ['email'],
+    serverClientId: kIsWeb
+        ? null
+        : '318721086619-043tac87t5p6fcusaa153aiup60db82o.apps.googleusercontent.com',
+  );
   final OfflineSyncService _offlineSync = OfflineSyncService();
 
   bool get isInitialized => _initialized;
@@ -86,7 +91,18 @@ class BackendConfig {
   }) async {
     final user = currentUser;
     if (user == null) {
-      return _offlineSync.getCachedProfile();
+      final cached = await _offlineSync.getCachedProfile();
+      if (cached != null) return cached;
+      final session = await SessionCookieService().getAccountSession();
+      if (session != null) {
+        return {
+          'firebase_uid': session['uid'],
+          'nama': session['nama'],
+          'role': session['role'] ?? 'siswa',
+          'major': session['major'],
+        };
+      }
+      return null;
     }
 
     try {
@@ -125,13 +141,16 @@ class BackendConfig {
           profile = {...profile, ...updates};
         }
       }
+      await _offlineSync.cacheProfile(profile);
       final avatarPath = profile['avatar_path'] as String?;
       if (avatarPath != null) {
-        profile['avatar_url'] = await client.storage
-            .from('avatars')
-            .createSignedUrl(avatarPath, 300);
+        try {
+          profile['avatar_url'] = await client.storage
+              .from('avatars')
+              .createSignedUrl(avatarPath, 300);
+          await _offlineSync.cacheProfile(profile);
+        } catch (_) {}
       }
-      await _offlineSync.cacheProfile(profile);
       await SessionCookieService().saveAccountSession(
         uid: user.uid,
         role: profile['role'] as String? ?? 'siswa',
@@ -143,6 +162,16 @@ class BackendConfig {
     } catch (_) {
       final cached = await _offlineSync.getCachedProfile();
       if (cached != null) return cached;
+      final session = await SessionCookieService().getAccountSession();
+      if (session != null) {
+        return {
+          'firebase_uid': session['uid'] ?? user.uid,
+          'email': user.email,
+          'nama': session['nama'] ?? user.displayName,
+          'role': session['role'] ?? 'siswa',
+          'major': session['major'],
+        };
+      }
       rethrow;
     }
   }
@@ -257,10 +286,14 @@ class BackendConfig {
 
   Future<String?> getLockedStudentMajor() async {
     final profile = await _offlineSync.getCachedProfile();
-    if (profile == null) return null;
-    final role = (profile['role'] as String? ?? 'siswa').toLowerCase();
+    final session = profile == null
+        ? await SessionCookieService().getAccountSession()
+        : null;
+    final source = profile ?? session;
+    if (source == null) return null;
+    final role = (source['role'] as String? ?? 'siswa').toLowerCase();
     if (role == 'guru' || role == 'admin') return null;
-    final major = (profile['major'] as String? ?? '').trim().toUpperCase();
+    final major = (source['major'] as String? ?? '').trim().toUpperCase();
     if (major == 'RPL' || major == 'TKJ') return major;
     return null;
   }
@@ -769,16 +802,30 @@ class BackendConfig {
             .select()
             .order('created_at', ascending: true);
         final list = List<Map<String, dynamic>>.from(rows);
-        await _offlineSync.cacheExamPackages(list);
+        await _offlineSync.cacheExamPackages(list, markSynced: true);
         await _offlineSync.setLastSyncNow();
         return list;
       }
     } catch (_) {}
 
     final cached = await _offlineSync.getCachedExamPackages();
-    if (cached.isNotEmpty) return cached;
-    await _offlineSync.cacheExamPackages(UkkQuestionBank.defaultPackages);
-    return UkkQuestionBank.defaultPackages;
+    final hasSynced = await _offlineSync.hasSyncedExamPackages();
+    if (cached.isNotEmpty || hasSynced) return cached;
+
+    final lockedMajor = await getLockedStudentMajor();
+    final filteredDefaults = lockedMajor == null
+        ? UkkQuestionBank.defaultPackages
+        : UkkQuestionBank.defaultPackages.where((pkg) {
+            final cat = (pkg['category'] as String? ?? '').toLowerCase();
+            final isTkj =
+                cat.contains('jaringan') ||
+                cat.contains('tkj') ||
+                cat.contains('server') ||
+                cat.contains('keamanan');
+            return lockedMajor == 'TKJ' ? isTkj : !isTkj;
+          }).toList();
+    await _offlineSync.cacheExamPackages(filteredDefaults);
+    return filteredDefaults;
   }
 
   Future<List<UkkQuestion>> fetchPackageQuestions(String? packageId) async {

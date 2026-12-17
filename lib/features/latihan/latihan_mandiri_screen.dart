@@ -572,7 +572,12 @@ class _LatihanMandiriScreenState extends State<LatihanMandiriScreen> {
     final mappedPackages = _packages.map((raw) {
       final title = raw['title'] as String? ?? 'Paket Latihan';
       final category = raw['category'] as String? ?? 'Pemrograman Web';
-      final isTkj = category.toLowerCase().contains('jaringan');
+      final lowerCat = category.toLowerCase();
+      final isTkj =
+          lowerCat.contains('jaringan') ||
+          lowerCat.contains('tkj') ||
+          lowerCat.contains('server') ||
+          lowerCat.contains('keamanan');
       final latestScore = completedByTitle[title];
       return {
         'id': raw['id']?.toString() ?? '',

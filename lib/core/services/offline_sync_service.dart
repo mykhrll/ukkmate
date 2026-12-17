@@ -13,7 +13,7 @@ class OfflineSyncService {
   factory OfflineSyncService() => _i;
   OfflineSyncService._internal();
 
-  static const String _p = 'offline_profile', _m = 'offline_materials', _t = 'offline_tasks', _r = 'offline_results', _pkg = 'offline_packages', _pr = 'offline_presensi', _q = 'offline_queue', _ls = 'offline_last_sync';
+  static const String _p = 'offline_profile', _m = 'offline_materials', _t = 'offline_tasks', _r = 'offline_results', _pkg = 'offline_packages', _pkgSynced = 'offline_packages_synced', _pr = 'offline_presensi', _q = 'offline_queue', _ls = 'offline_last_sync';
 
   Future<void> cacheProfile(Map<String, dynamic> data) async => (await SharedPreferences.getInstance()).setString(_p, jsonEncode(data));
   Future<Map<String, dynamic>?> getCachedProfile() async {
@@ -38,7 +38,14 @@ class OfflineSyncService {
     final list = await getCachedExamResults();
     await cacheExamResults(list.where((e) => e['synced'] != false).toList());
   }
-  Future<void> cacheExamPackages(List<dynamic> data) async => (await SharedPreferences.getInstance()).setString(_pkg, jsonEncode(data));
+  Future<void> cacheExamPackages(List<dynamic> data, {bool markSynced = false}) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(_pkg, jsonEncode(data));
+    if (markSynced) {
+      await prefs.setBool(_pkgSynced, true);
+    }
+  }
+  Future<bool> hasSyncedExamPackages() async => (await SharedPreferences.getInstance()).getBool(_pkgSynced) ?? false;
   Future<List<Map<String, dynamic>>> getCachedExamPackages() async => _decode((await SharedPreferences.getInstance()).getString(_pkg));
   Future<void> cachePackageQuestions(String id, List<dynamic> data) async => (await SharedPreferences.getInstance()).setString('offline_q_$id', jsonEncode(data));
   Future<List<Map<String, dynamic>>> getCachedPackageQuestions(String id) async => _decode((await SharedPreferences.getInstance()).getString('offline_q_$id'));
