@@ -8,7 +8,7 @@
 > **Nama:** Muhamad Khoirul Ramadhan  
 > **NPM:** 2413025012  
 > **Program Studi:** Pendidikan Teknologi Informasi  
-> **Versi Aplikasi:** v0.3.6+49
+> **Versi Aplikasi:** v0.3.7+50
 > **Tautan Repositori:** https://github.com/mykhrll/ukkmate  
 
 ---
@@ -228,10 +228,10 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
     - Menyinkronkan Mode Gelap di seluruh layar siswa (`LatihanMandiriScreen`, `LatihanScreen`, `MateriScreen`, `TugasScreen`, `RiwayatScreen`, `BantuanScreen`, `StatusSinkronisasiScreen`, `ExamSessionScreen`, `LatihanSoalScreen`, `ProfilSiswaScreen`, `LoginScreen`), kotak panduan interaktif (`InteractiveTourOverlay`), serta Portal Guru (`GuruDashboardScreen`, `GuruDaftarAsesiScreen`, `GuruBankSoalScreen`, `GuruPresensiScanScreen`).
     - Mengunci elemen latihan/materi sesuai jurusan siswa (`RPL`/`TKJ`), mengganti *Live Chat Admin* menjadi **Chat Guru Pendamping**, mengaktifkan tombol notifikasi Beranda & kalender/pengingat Tugas, serta menambahkan `AppPermissionService` (`permission_handler`) dan flag keamanan `allowBackup="false"` / `usesCleartextTraffic="false"` di `AndroidManifest.xml`.
 
-35. **Perbaikan Offline-First, Google Sign-In Android, & Jam Real-Time WIB (v0.3.6+49 — Minggu UAS):**
+35. **Perbaikan Offline-First, Google Sign-In Android, & Jam Real-Time WIB (v0.3.6 – v0.3.7+50 — Minggu UAS):**
     - Menambahkan `serverClientId` (Web OAuth Client ID dari `google-services.json`) pada `GoogleSignIn` di `BackendConfig` agar login Google di Android mengembalikan ID token dengan benar.
     - Memperbaiki sinkronisasi profil & jurusan saat **mode offline** (`BackendConfig.getCurrentProfile()`, `getLockedStudentMajor()`, dan penanda `offline_packages_synced` di `OfflineSyncService`) agar nama akun, jurusan terkunci (`RPL`/`TKJ`), serta daftar paket kosong/terfilter tetap akurat saat offline.
-    - Memperbarui `DateFormatter.getCurrentFullDateWithWib()` dan `HomeScreen` dengan timer real-time (`HH:mm:ss WIB`) serta memperbaiki kotak putih nilai statistik paket di `LatihanScreen` pada Mode Gelap.
+    - Memperbarui `DateFormatter.getCurrentFullDateWithWib()` dan `HomeScreen` dengan timer real-time (`HH:mm:ss WIB`) yang responsif di dalam kartu biru, merapikan header `LatihanMandiriScreen` agar tidak melebihi batas layar, mengubah tombol Chatbot menjadi `DraggableFloatingChatButton` (bisa digeser & tidak keluar layar), menyinkronkan foto profil user + logo UKKMate di `ChatBotScreen`, serta menambahkan parser Markdown (`**bold**`, bullet `•`, `` `code` ``) agar tidak muncul tanda bintang mentah.
 
 ---
 

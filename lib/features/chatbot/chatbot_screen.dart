@@ -624,17 +624,12 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
         titleSpacing: 0,
         title: Row(
           children: [
-            Container(
-              width: 36,
-              height: 36,
-              decoration: BoxDecoration(
-                color: AppColors.primaryBlue.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.smart_toy,
-                color: AppColors.primaryBlue,
-                size: 20,
+            ClipOval(
+              child: Image.asset(
+                'assets/logo.jpeg',
+                width: 36,
+                height: 36,
+                fit: BoxFit.cover,
               ),
             ),
             const SizedBox(width: 10),
@@ -783,6 +778,11 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
     final avatarAsset = BackendConfig.defaultAvatarAsset(
       _profile?['jenis_kelamin'] as String?,
     );
+    final avatarUrl = (_profile?['avatar_url'] as String?)?.trim();
+    final ImageProvider<Object> userAvatar =
+        (avatarUrl != null && avatarUrl.isNotEmpty)
+        ? NetworkImage(avatarUrl)
+        : AssetImage(avatarAsset);
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: Row(
@@ -792,18 +792,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!message.isUser) ...[
-            Container(
-              width: 32,
-              height: 32,
-              decoration: BoxDecoration(
-                color: AppColors.primaryBlue.withValues(alpha: 0.12),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.smart_toy,
-                color: AppColors.primaryBlue,
-                size: 18,
-              ),
+            const CircleAvatar(
+              radius: 16,
+              backgroundImage: AssetImage('assets/logo.jpeg'),
             ),
             const SizedBox(width: 8),
           ],
@@ -832,9 +823,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                         ? null
                         : Border.all(color: AppColors.adaptiveBorder(context)),
                   ),
-                  child: SelectableText(
+                  child: _buildFormattedMessageText(
                     message.text,
-                    style: AppTextStyles.bodyText1.copyWith(
+                    AppTextStyles.bodyText1.copyWith(
                       color: message.isUser
                           ? Colors.white
                           : AppColors.adaptiveTextPrimary(context),
@@ -881,10 +872,59 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
             const SizedBox(width: 8),
             CircleAvatar(
               radius: 16,
-              backgroundImage: AssetImage(avatarAsset),
+              backgroundImage: userAvatar,
             ),
           ],
         ],
+      ),
+    );
+  }
+
+  Widget _buildFormattedMessageText(String rawText, TextStyle baseStyle) {
+    final normalized = rawText
+        .split('\n')
+        .map((line) {
+          final trimmed = line.trimLeft();
+          if (trimmed.startsWith('* ') || trimmed.startsWith('- ')) {
+            final indent = line.length - trimmed.length;
+            return '${' ' * indent}• ${trimmed.substring(2)}';
+          }
+          return line;
+        })
+        .join('\n');
+
+    final spans = <InlineSpan>[];
+    final pattern = RegExp(r'\*\*(.+?)\*\*|`([^`]+)`');
+    int lastEnd = 0;
+    for (final match in pattern.allMatches(normalized)) {
+      if (match.start > lastEnd) {
+        spans.add(TextSpan(text: normalized.substring(lastEnd, match.start)));
+      }
+      if (match.group(1) != null) {
+        spans.add(
+          TextSpan(
+            text: match.group(1),
+            style: baseStyle.copyWith(fontWeight: FontWeight.bold),
+          ),
+        );
+      } else if (match.group(2) != null) {
+        spans.add(
+          TextSpan(
+            text: match.group(2),
+            style: baseStyle.copyWith(fontFamily: 'monospace'),
+          ),
+        );
+      }
+      lastEnd = match.end;
+    }
+    if (lastEnd < normalized.length) {
+      spans.add(TextSpan(text: normalized.substring(lastEnd)));
+    }
+
+    return SelectableText.rich(
+      TextSpan(
+        style: baseStyle,
+        children: spans.isEmpty ? [TextSpan(text: normalized)] : spans,
       ),
     );
   }

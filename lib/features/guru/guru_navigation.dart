@@ -171,12 +171,15 @@ class _GuruNavigationState extends State<GuruNavigation> {
               child: _screens[_currentIndex],
             ),
           ),
-          floatingActionButton: const FloatingChatButton(),
+          floatingActionButton: null,
           bottomNavigationBar: Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
+            decoration: BoxDecoration(
+              color: AppColors.adaptiveCard(context),
               border: Border(
-                top: BorderSide(color: AppColors.borderLight, width: 1),
+                top: BorderSide(
+                  color: AppColors.adaptiveBorder(context),
+                  width: 1,
+                ),
               ),
             ),
             child: BottomNavigationBar(
@@ -222,6 +225,7 @@ class _GuruNavigationState extends State<GuruNavigation> {
             ),
           ),
         ),
+        const DraggableFloatingChatButton(),
         if (_isTourActive)
           InteractiveTourOverlay(
             steps: _teacherTourSteps,

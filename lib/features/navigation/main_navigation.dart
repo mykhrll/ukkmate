@@ -184,13 +184,12 @@ class _MainNavigationState extends State<MainNavigation>
       children: [
         Scaffold(
           body: _screens[_currentIndex],
-          floatingActionButton: const FloatingChatButton(),
           bottomNavigationBar: Container(
-            decoration: const BoxDecoration(
-              color: Colors.white,
+            decoration: BoxDecoration(
+              color: AppColors.adaptiveCard(context),
               border: Border(
                 top: BorderSide(
-                  color: AppColors.borderLight,
+                  color: AppColors.adaptiveBorder(context),
                   width: 1,
                 ),
               ),
@@ -238,6 +237,7 @@ class _MainNavigationState extends State<MainNavigation>
             ),
           ),
         ),
+        const DraggableFloatingChatButton(),
         if (_isTourActive)
           InteractiveTourOverlay(
             steps: _studentTourSteps,

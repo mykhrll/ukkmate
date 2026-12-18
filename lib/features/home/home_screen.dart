@@ -295,11 +295,17 @@ class _HomeScreenState extends State<HomeScreen> {
                   ),
                 ),
               ),
-              Text(
-                _currentDateTimeText,
-                style: AppTextStyles.caption.copyWith(
-                  color: Colors.white.withValues(alpha: 0.9),
-                  fontSize: 10,
+              const SizedBox(width: 8),
+              Flexible(
+                child: Text(
+                  _currentDateTimeText,
+                  textAlign: TextAlign.right,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.caption.copyWith(
+                    color: Colors.white.withValues(alpha: 0.9),
+                    fontSize: 10,
+                  ),
                 ),
               ),
             ],

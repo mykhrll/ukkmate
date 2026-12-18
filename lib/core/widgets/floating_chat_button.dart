@@ -103,3 +103,64 @@ class _FloatingChatButtonState extends State<FloatingChatButton>
     );
   }
 }
+
+/// Draggable floating chatbot button that stays clamped within screen bounds.
+class DraggableFloatingChatButton extends StatefulWidget {
+  final double bottomMargin;
+
+  const DraggableFloatingChatButton({super.key, this.bottomMargin = 88});
+
+  @override
+  State<DraggableFloatingChatButton> createState() =>
+      _DraggableFloatingChatButtonState();
+}
+
+class _DraggableFloatingChatButtonState
+    extends State<DraggableFloatingChatButton> {
+  Offset? _offset;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        const double buttonSize = 56;
+        const double edgePadding = 16;
+        final topPadding = MediaQuery.of(context).padding.top + 12;
+        final maxX = (constraints.maxWidth - buttonSize - edgePadding).clamp(
+          edgePadding,
+          double.infinity,
+        );
+        final maxY =
+            (constraints.maxHeight -
+                    buttonSize -
+                    widget.bottomMargin -
+                    MediaQuery.of(context).padding.bottom)
+                .clamp(topPadding, double.infinity);
+
+        final current = _offset ?? Offset(maxX, maxY);
+        final clampedX = current.dx.clamp(edgePadding, maxX);
+        final clampedY = current.dy.clamp(topPadding, maxY);
+
+        return Stack(
+          children: [
+            Positioned(
+              left: clampedX,
+              top: clampedY,
+              child: GestureDetector(
+                onPanUpdate: (details) {
+                  setState(() {
+                    _offset = Offset(
+                      (clampedX + details.delta.dx).clamp(edgePadding, maxX),
+                      (clampedY + details.delta.dy).clamp(topPadding, maxY),
+                    );
+                  });
+                },
+                child: const FloatingChatButton(),
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
