@@ -75,6 +75,38 @@ class _GuruPresensiScanScreenState extends State<GuruPresensiScanScreen> {
     });
   }
 
+  Future<void> _confirmDeleteAttendance(Map<String, dynamic> item) async {
+    final name = item['student_name']?.toString() ?? 'Peserta';
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Presensi QR'),
+        content: Text('Hapus catatan kehadiran "$name" dari riwayat presensi?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.errorRed,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await BackendConfig().deleteExamAttendance(
+      id: item['id']?.toString(),
+      sessionId: item['session_id']?.toString(),
+      studentUid: item['student_uid']?.toString(),
+    );
+    await _loadAttendanceHistory();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -199,6 +231,18 @@ class _GuruPresensiScanScreenState extends State<GuruPresensiScanScreen> {
                                       ),
                                       overflow: TextOverflow.ellipsis,
                                     ),
+                                  ),
+                                  IconButton(
+                                    icon: const Icon(
+                                      Icons.delete_outline,
+                                      size: 18,
+                                      color: AppColors.errorRed,
+                                    ),
+                                    padding: EdgeInsets.zero,
+                                    constraints: const BoxConstraints(),
+                                    tooltip: 'Hapus presensi',
+                                    onPressed: () =>
+                                        _confirmDeleteAttendance(item),
                                   ),
                                 ],
                               );

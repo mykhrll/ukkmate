@@ -13,7 +13,7 @@ create table if not exists public.exam_attendance (
 
 alter table public.exam_attendance enable row level security;
 
-grant select, insert, update on table public.exam_attendance to anon, authenticated;
+grant select, insert, update, delete on table public.exam_attendance to anon, authenticated;
 
 drop policy if exists firebase_exam_attendance_guru_all on public.exam_attendance;
 create policy firebase_exam_attendance_guru_all

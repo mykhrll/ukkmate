@@ -809,7 +809,139 @@ class _GuruDashboardScreenState extends State<GuruDashboardScreen> {
               ),
             ),
           ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => _showAttendanceHistorySheet(context),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: AppColors.adaptiveTextPrimary(context),
+                padding: const EdgeInsets.symmetric(vertical: 11),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                side: BorderSide(color: AppColors.adaptiveBorder(context)),
+              ),
+              icon: const Icon(Icons.fact_check_outlined, size: 17),
+              label: const Text(
+                'Lihat & Hapus Riwayat Presensi QR',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12),
+              ),
+            ),
+          ),
         ],
+      ),
+    );
+  }
+
+  Future<void> _showAttendanceHistorySheet(BuildContext context) async {
+    List<Map<String, dynamic>> records = await BackendConfig()
+        .fetchExamAttendance();
+    if (!context.mounted) return;
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.adaptiveCard(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: SizedBox(
+              height: MediaQuery.of(ctx).size.height * 0.55,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'Riwayat Presensi QR (${records.length})',
+                        style: AppTextStyles.headline3.copyWith(
+                          color: AppColors.adaptiveTextPrimary(ctx),
+                        ),
+                      ),
+                      IconButton(
+                        icon: Icon(
+                          Icons.close,
+                          color: AppColors.adaptiveTextSecondary(ctx),
+                        ),
+                        onPressed: () => Navigator.pop(ctx),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Expanded(
+                    child: records.isEmpty
+                        ? Center(
+                            child: Text(
+                              'Belum ada data presensi QR yang tercatat.',
+                              style: AppTextStyles.bodyText2.copyWith(
+                                color: AppColors.adaptiveTextSecondary(ctx),
+                              ),
+                            ),
+                          )
+                        : ListView.separated(
+                            itemCount: records.length,
+                            separatorBuilder: (_, _) => Divider(
+                              color: AppColors.adaptiveBorder(ctx),
+                              height: 12,
+                            ),
+                            itemBuilder: (_, index) {
+                              final item = records[index];
+                              final synced = item['synced'] == true;
+                              return ListTile(
+                                contentPadding: EdgeInsets.zero,
+                                leading: Icon(
+                                  synced
+                                      ? Icons.cloud_done_outlined
+                                      : Icons.schedule,
+                                  color: synced
+                                      ? AppColors.primaryGreen
+                                      : AppColors.warningOrange,
+                                ),
+                                title: Text(
+                                  item['student_name']?.toString() ?? 'Peserta',
+                                  style: AppTextStyles.bodyText2.copyWith(
+                                    fontWeight: FontWeight.bold,
+                                    color: AppColors.adaptiveTextPrimary(ctx),
+                                  ),
+                                ),
+                                subtitle: Text(
+                                  item['package_title']?.toString() ?? 'CBT',
+                                  style: AppTextStyles.caption.copyWith(
+                                    color: AppColors.adaptiveTextSecondary(ctx),
+                                  ),
+                                ),
+                                trailing: IconButton(
+                                  icon: const Icon(
+                                    Icons.delete_outline,
+                                    color: AppColors.errorRed,
+                                  ),
+                                  tooltip: 'Hapus presensi',
+                                  onPressed: () async {
+                                    await BackendConfig().deleteExamAttendance(
+                                      id: item['id']?.toString(),
+                                      sessionId: item['session_id']?.toString(),
+                                      studentUid:
+                                          item['student_uid']?.toString(),
+                                    );
+                                    final updated = await BackendConfig()
+                                        .fetchExamAttendance();
+                                    setSheetState(() => records = updated);
+                                  },
+                                ),
+                              );
+                            },
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
       ),
     );
   }

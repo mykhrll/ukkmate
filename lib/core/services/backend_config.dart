@@ -1056,6 +1056,34 @@ class BackendConfig {
     return _offlineSync.getPresensiRecords();
   }
 
+  Future<void> deleteExamAttendance({
+    String? id,
+    String? sessionId,
+    String? studentUid,
+  }) async {
+    if (_initialized && currentUser != null) {
+      try {
+        if (id != null && id.isNotEmpty) {
+          await client.from('exam_attendance').delete().eq('id', id);
+        } else if (sessionId != null &&
+            sessionId.isNotEmpty &&
+            studentUid != null &&
+            studentUid.isNotEmpty) {
+          await client
+              .from('exam_attendance')
+              .delete()
+              .eq('session_id', sessionId)
+              .eq('student_uid', studentUid);
+        }
+      } catch (_) {}
+    }
+    await _offlineSync.deletePresensiRecord(
+      id: id,
+      sessionId: sessionId,
+      studentUid: studentUid,
+    );
+  }
+
   Future<Map<String, dynamic>> createClass({
     required String name,
     required String major,

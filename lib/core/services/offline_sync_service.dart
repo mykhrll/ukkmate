@@ -61,6 +61,26 @@ class OfflineSyncService {
     );
     await cachePresensiRecords([record, ...filtered]);
   }
+  Future<void> deletePresensiRecord({
+    String? id,
+    String? sessionId,
+    String? studentUid,
+  }) async {
+    final list = await getPresensiRecords();
+    final filtered = list.where((e) {
+      if (id != null && id.isNotEmpty && e['id']?.toString() == id) {
+        return false;
+      }
+      if (sessionId != null &&
+          studentUid != null &&
+          e['session_id']?.toString() == sessionId &&
+          e['student_uid']?.toString() == studentUid) {
+        return false;
+      }
+      return true;
+    }).toList();
+    await cachePresensiRecords(filtered);
+  }
   Future<void> enqueueOperation({required String type, required String title, required Map<String, dynamic> payload}) async {
     final q = await getPendingQueue();
     q.add({'id': DateTime.now().millisecondsSinceEpoch.toString(), 'type': type, 'title': title, 'payload': payload});
