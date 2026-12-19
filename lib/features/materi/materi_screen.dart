@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
 import 'package:ukkmate/core/widgets/user_avatar_badge.dart';
+import 'package:ukkmate/features/materi/materi_detail_screen.dart';
 
 class MateriScreen extends StatefulWidget {
   const MateriScreen({super.key});
@@ -13,19 +14,88 @@ class MateriScreen extends StatefulWidget {
 }
 
 class _MateriScreenState extends State<MateriScreen> {
+  static const String _savedKey = 'ukkmate_saved_materials';
+  static const String _completedKey = 'ukkmate_completed_materials';
+
   late Future<List<Map<String, dynamic>>> _materialsFuture;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   String _selectedCategory = 'Semua';
   String _sortMode = 'newest'; // newest | oldest | title
   bool _onlyWithFile = false;
+  bool _onlySaved = false;
   String? _lockedMajor;
+  Set<String> _savedIds = <String>{};
+  Set<String> _completedIds = <String>{};
 
   @override
   void initState() {
     super.initState();
     _materialsFuture = BackendConfig().fetchMaterials();
     _loadLockedMajor();
+    _loadLocalPrefs();
+  }
+
+  Future<void> _loadLocalPrefs() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() {
+      _savedIds = (prefs.getStringList(_savedKey) ?? const []).toSet();
+      _completedIds = (prefs.getStringList(_completedKey) ?? const []).toSet();
+    });
+  }
+
+  Future<void> _toggleBookmark(String id) async {
+    if (id.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      if (_savedIds.contains(id)) {
+        _savedIds.remove(id);
+      } else {
+        _savedIds.add(id);
+      }
+    });
+    await prefs.setStringList(_savedKey, _savedIds.toList());
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          _savedIds.contains(id)
+              ? 'Materi disimpan ke daftar bookmark.'
+              : 'Materi dihapus dari daftar bookmark.',
+        ),
+        duration: const Duration(seconds: 2),
+      ),
+    );
+  }
+
+  Future<void> _toggleComplete(String id) async {
+    if (id.isEmpty) return;
+    final prefs = await SharedPreferences.getInstance();
+    setState(() {
+      if (_completedIds.contains(id)) {
+        _completedIds.remove(id);
+      } else {
+        _completedIds.add(id);
+      }
+    });
+    await prefs.setStringList(_completedKey, _completedIds.toList());
+  }
+
+  void _openMaterialDetail(Map<String, dynamic> material) {
+    final id = material['id']?.toString() ?? material['title']?.toString() ?? '';
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => MateriDetailScreen(
+          material: material,
+          isBookmarked: _savedIds.contains(id),
+          isCompleted: _completedIds.contains(id),
+          onToggleBookmark: () => _toggleBookmark(id),
+          onToggleComplete: () => _toggleComplete(id),
+        ),
+      ),
+    );
   }
 
   Future<void> _loadLockedMajor() async {
@@ -43,32 +113,6 @@ class _MateriScreenState extends State<MateriScreen> {
   Future<void> _refreshMaterials() async {
     setState(() => _materialsFuture = BackendConfig().fetchMaterials());
     await _materialsFuture;
-  }
-
-  Future<void> _openMaterial(String link) async {
-    try {
-      final uri = Uri.tryParse(link);
-      final url = uri != null && uri.hasScheme
-          ? uri.toString()
-          : await BackendConfig().createStorageDownloadUrl(
-              bucket: 'materials',
-              path: link,
-            );
-      if (!await launchUrl(
-        Uri.parse(url),
-        mode: LaunchMode.externalApplication,
-      )) {
-        throw StateError('Tautan materi tidak dapat dibuka.');
-      }
-    } catch (error) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Materi gagal dibuka: $error'),
-          backgroundColor: AppColors.errorRed,
-        ),
-      );
-    }
   }
 
   @override
@@ -130,10 +174,16 @@ class _MateriScreenState extends State<MateriScreen> {
                         category.toLowerCase().contains(query);
                     final hasFile =
                         (material['link'] as String?)?.isNotEmpty == true;
+                    final id =
+                        material['id']?.toString() ??
+                        material['title']?.toString() ??
+                        '';
+                    final isSaved = _savedIds.contains(id);
                     return matchesMajor &&
                         matchesCategory &&
                         matchesQuery &&
-                        (!_onlyWithFile || hasFile);
+                        (!_onlyWithFile || hasFile) &&
+                        (!_onlySaved || isSaved);
                   }).toList();
                   filteredMaterials.sort((a, b) {
                     if (_sortMode == 'title') {
@@ -172,23 +222,33 @@ class _MateriScreenState extends State<MateriScreen> {
                         )
                       else
                         for (final material in filteredMaterials) ...[
-                          _buildMateriCard(
-                            material['title'] as String? ?? 'Materi',
-                            material['content'] as String? ?? '',
-                            material['category'] as String? ?? 'Umum',
-                            'Supabase',
-                            0,
-                            'Progres belajar belum dicatat',
-                            (material['link'] as String?)?.isNotEmpty == true
-                                ? 'Buka Materi'
-                                : 'Belum ada berkas',
-                            AppColors.primaryBlue,
-                            onPressed:
-                                (material['link'] as String?)?.isNotEmpty ==
-                                    true
-                                ? () =>
-                                      _openMaterial(material['link'] as String)
-                                : null,
+                          Builder(
+                            builder: (_) {
+                              final id =
+                                  material['id']?.toString() ??
+                                  material['title']?.toString() ??
+                                  '';
+                              final isSaved = _savedIds.contains(id);
+                              final isCompleted = _completedIds.contains(id);
+                              return _buildMateriCard(
+                                material['title'] as String? ?? 'Materi',
+                                material['content'] as String? ?? '',
+                                material['category'] as String? ?? 'Umum',
+                                'Supabase',
+                                isCompleted ? 100 : 0,
+                                isCompleted
+                                    ? 'Sudah selesai dipelajari'
+                                    : 'Progres belajar belum dicatat',
+                                'Buka Materi',
+                                isCompleted
+                                    ? AppColors.primaryGreen
+                                    : AppColors.primaryBlue,
+                                isCompleted: isCompleted,
+                                isBookmarked: isSaved,
+                                onToggleBookmark: () => _toggleBookmark(id),
+                                onPressed: () => _openMaterialDetail(material),
+                              );
+                            },
                           ),
                           const SizedBox(height: 16),
                         ],
@@ -492,144 +552,174 @@ class _MateriScreenState extends State<MateriScreen> {
     Color buttonColor, {
     bool isBaru = false,
     bool isCompleted = false,
+    bool isBookmarked = false,
+    VoidCallback? onToggleBookmark,
     VoidCallback? onPressed,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              _buildSmallBadge(
-                badge1,
-                AppColors.primaryBlue.withValues(alpha: 0.1),
-                AppColors.primaryBlue,
-              ),
-              const SizedBox(width: 8),
-              _buildSmallBadge(
-                badge2,
-                AppColors.warningOrange.withValues(alpha: 0.1),
-                AppColors.warningOrange,
-              ),
-              if (isBaru) ...[
+    return InkWell(
+      onTap: onPressed,
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: AppColors.adaptiveCard(context),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.adaptiveBorder(context)),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Flexible(
+                  child: _buildSmallBadge(
+                    badge1,
+                    AppColors.primaryBlue.withValues(alpha: 0.12),
+                    AppColors.primaryBlue,
+                  ),
+                ),
                 const SizedBox(width: 8),
                 _buildSmallBadge(
-                  'Baru',
-                  AppColors.primaryGreen,
-                  Colors.white,
-                  filled: true,
+                  badge2,
+                  AppColors.warningOrange.withValues(alpha: 0.12),
+                  AppColors.warningOrange,
+                ),
+                if (isBaru) ...[
+                  const SizedBox(width: 8),
+                  _buildSmallBadge(
+                    'Baru',
+                    AppColors.primaryGreen,
+                    Colors.white,
+                    filled: true,
+                  ),
+                ],
+                const Spacer(),
+                IconButton(
+                  onPressed: onToggleBookmark,
+                  tooltip: isBookmarked
+                      ? 'Hapus dari Tersimpan'
+                      : 'Simpan Materi',
+                  padding: EdgeInsets.zero,
+                  constraints: const BoxConstraints(),
+                  icon: Icon(
+                    isBookmarked
+                        ? Icons.bookmark
+                        : (isCompleted
+                              ? Icons.check_circle
+                              : Icons.bookmark_border),
+                    color: isBookmarked
+                        ? AppColors.primaryBlue
+                        : (isCompleted
+                              ? AppColors.primaryGreen
+                              : AppColors.adaptiveTextSecondary(context)),
+                    size: 22,
+                  ),
                 ),
               ],
-              const Spacer(),
-              Icon(
-                isCompleted ? Icons.check_circle : Icons.bookmark_border,
-                color: isCompleted
-                    ? AppColors.primaryGreen
-                    : AppColors.textSecondary,
-                size: 20,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              title,
+              style: AppTextStyles.headline3.copyWith(
+                fontSize: 16,
+                color: AppColors.adaptiveTextPrimary(context),
               ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Text(title, style: AppTextStyles.headline3.copyWith(fontSize: 16)),
-          const SizedBox(height: 8),
-          Text(
-            desc,
-            style: AppTextStyles.caption.copyWith(
-              color: AppColors.textPrimary,
-              height: 1.4,
             ),
-          ),
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.backgroundLight,
-              borderRadius: BorderRadius.circular(8),
+            const SizedBox(height: 8),
+            Text(
+              desc,
+              style: AppTextStyles.caption.copyWith(
+                color: AppColors.adaptiveTextSecondary(context),
+                height: 1.4,
+              ),
             ),
-            child: Row(
-              children: [
-                Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox(
-                      width: 36,
-                      height: 36,
-                      child: CircularProgressIndicator(
-                        value: progressPercent / 100,
-                        backgroundColor: AppColors.borderLight,
-                        color: isCompleted
-                            ? AppColors.primaryGreen
-                            : AppColors.primaryBlue,
-                        strokeWidth: 4,
-                      ),
-                    ),
-                    Text(
-                      '$progressPercent%',
-                      style: AppTextStyles.caption.copyWith(
-                        fontWeight: FontWeight.bold,
-                        fontSize: 10,
-                        color: isCompleted
-                            ? AppColors.primaryGreen
-                            : AppColors.textPrimary,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+            const SizedBox(height: 16),
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: AppColors.adaptiveSurface(context),
+                borderRadius: BorderRadius.circular(8),
+                border: Border.all(color: AppColors.adaptiveBorder(context)),
+              ),
+              child: Row(
+                children: [
+                  Stack(
+                    alignment: Alignment.center,
                     children: [
-                      Text(
-                        isCompleted ? 'Modul Selesai' : 'Progres Belajar',
-                        style: AppTextStyles.caption.copyWith(
-                          fontWeight: FontWeight.bold,
+                      SizedBox(
+                        width: 36,
+                        height: 36,
+                        child: CircularProgressIndicator(
+                          value: progressPercent / 100,
+                          backgroundColor: AppColors.adaptiveBorder(context),
+                          color: isCompleted
+                              ? AppColors.primaryGreen
+                              : AppColors.primaryBlue,
+                          strokeWidth: 4,
                         ),
                       ),
-                      const SizedBox(height: 2),
                       Text(
-                        progressText,
+                        '$progressPercent%',
                         style: AppTextStyles.caption.copyWith(
-                          color: AppColors.textSecondary,
-                          fontSize: 11,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 10,
+                          color: isCompleted
+                              ? AppColors.primaryGreen
+                              : AppColors.adaptiveTextPrimary(context),
                         ),
                       ),
                     ],
                   ),
-                ),
-                ElevatedButton(
-                  onPressed: onPressed,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: buttonColor,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 8,
-                    ),
-                    elevation: 0,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          isCompleted ? 'Modul Selesai' : 'Progres Belajar',
+                          style: AppTextStyles.caption.copyWith(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.adaptiveTextPrimary(context),
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          progressText,
+                          style: AppTextStyles.caption.copyWith(
+                            color: AppColors.adaptiveTextSecondary(context),
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  child: Text(
-                    buttonText,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 12,
+                  ElevatedButton(
+                    onPressed: onPressed,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: buttonColor,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                    ),
+                    child: Text(
+                      buttonText,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 12,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -720,6 +810,20 @@ class _MateriScreenState extends State<MateriScreen> {
                   value: _onlyWithFile,
                   onChanged: (val) {
                     setState(() => _onlyWithFile = val);
+                    setSheetState(() {});
+                  },
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    'Hanya materi tersimpan (Bookmark)',
+                    style: AppTextStyles.bodyText2.copyWith(
+                      color: AppColors.adaptiveTextPrimary(ctx),
+                    ),
+                  ),
+                  value: _onlySaved,
+                  onChanged: (val) {
+                    setState(() => _onlySaved = val);
                     setSheetState(() {});
                   },
                 ),

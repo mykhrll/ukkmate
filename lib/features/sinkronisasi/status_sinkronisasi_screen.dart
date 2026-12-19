@@ -426,6 +426,18 @@ class _StatusSinkronisasiScreenState extends State<StatusSinkronisasiScreen> {
                     fontSize: 10,
                   ),
                 ),
+                if ((item['last_error'] as String?)?.isNotEmpty == true) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    'Alasan: ${item['last_error']}',
+                    style: AppTextStyles.caption.copyWith(
+                      color: AppColors.errorRed,
+                      fontSize: 10,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
               ],
             ),
           ),

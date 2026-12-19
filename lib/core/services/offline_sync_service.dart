@@ -83,7 +83,13 @@ class OfflineSyncService {
   }
   Future<void> enqueueOperation({required String type, required String title, required Map<String, dynamic> payload}) async {
     final q = await getPendingQueue();
-    q.add({'id': DateTime.now().millisecondsSinceEpoch.toString(), 'type': type, 'title': title, 'payload': payload});
+    q.add({
+      'id': DateTime.now().millisecondsSinceEpoch.toString(),
+      'type': type,
+      'title': title,
+      'payload': payload,
+      'created_at': DateTime.now().toUtc().toIso8601String(),
+    });
     await (await SharedPreferences.getInstance()).setString(_q, jsonEncode(q));
   }
   Future<List<Map<String, dynamic>>> getPendingQueue() async => _decode((await SharedPreferences.getInstance()).getString(_q));

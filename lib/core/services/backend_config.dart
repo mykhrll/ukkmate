@@ -474,12 +474,19 @@ class BackendConfig {
       'synced': false,
     };
 
+    final safeSessionId =
+        sessionId != null &&
+            RegExp(
+              r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+            ).hasMatch(sessionId)
+        ? sessionId
+        : null;
     try {
       if (_initialized && currentUser != null) {
         final rpcResult = await client.rpc(
           'submit_exam_result',
           params: {
-            'p_session_id': sessionId,
+            'p_session_id': safeSessionId,
             'p_package_title': packageTitle,
             'p_category': category,
             'p_correct_answers': correctAnswers,
@@ -506,7 +513,7 @@ class BackendConfig {
       type: 'submit_exam_result',
       title: 'Hasil $packageTitle (Skor $computedScore)',
       payload: {
-        'session_id': sessionId,
+        'session_id': safeSessionId,
         'package_title': packageTitle,
         'category': category,
         'correct_answers': correctAnswers,
@@ -730,17 +737,40 @@ class BackendConfig {
               .eq('id', profile['id']);
           syncedCount++;
         } else if (type == 'submit_exam_result') {
-          await client.rpc(
-            'submit_exam_result',
-            params: {
-              'p_session_id': payload['session_id'],
-              'p_package_title': payload['package_title'],
-              'p_category': payload['category'],
-              'p_correct_answers': payload['correct_answers'],
-              'p_incorrect_answers': payload['incorrect_answers'],
-              'p_total_questions': payload['total_questions'],
-            },
-          );
+          final rawSid = payload['session_id']?.toString();
+          final validSid =
+              rawSid != null &&
+                  RegExp(
+                    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+                  ).hasMatch(rawSid)
+              ? rawSid
+              : null;
+          try {
+            await client.rpc(
+              'submit_exam_result',
+              params: {
+                'p_session_id': validSid,
+                'p_package_title': payload['package_title'],
+                'p_category': payload['category'],
+                'p_correct_answers': payload['correct_answers'],
+                'p_incorrect_answers': payload['incorrect_answers'],
+                'p_total_questions': payload['total_questions'],
+              },
+            );
+          } catch (_) {
+            // Retry without session_id in case the session row no longer exists
+            await client.rpc(
+              'submit_exam_result',
+              params: {
+                'p_session_id': null,
+                'p_package_title': payload['package_title'],
+                'p_category': payload['category'],
+                'p_correct_answers': payload['correct_answers'],
+                'p_incorrect_answers': payload['incorrect_answers'],
+                'p_total_questions': payload['total_questions'],
+              },
+            );
+          }
           await _offlineSync.removeUnsyncedExamResults();
           syncedCount++;
         } else if (type == 'record_attendance') {
@@ -756,8 +786,8 @@ class BackendConfig {
         } else {
           remaining.add(item);
         }
-      } catch (_) {
-        remaining.add(item);
+      } catch (e) {
+        remaining.add({...item, 'last_error': e.toString()});
       }
     }
 
