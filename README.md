@@ -238,6 +238,7 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
     - Memperbaiki overflow tombol *Lihat Kalender* di `TugasScreen`, mengaktifkan tombol sortir *Tenggat Waktu* (`TugasScreen`), tombol filter `Icons.tune` + sortir `Terbaru` + kartu *Akses Modul Premium* (`MateriScreen`), serta tombol titik tiga (`Icons.more_horiz`) di `StatsCard` Beranda.
     - Menyelaraskan warna track progress `StatsCard` & `CompetencyCard` menggunakan `AppColors.adaptiveBorder(context)` agar tetap harmonis di Mode Gelap.
     - Menambahkan fitur **Lihat & Hapus Riwayat Presensi QR** (`exam_attendance`) pada `GuruDashboardScreen` dan `GuruPresensiScanScreen`, `deleteExamAttendance()` di `BackendConfig`, `deletePresensiRecord()` di `OfflineSyncService`, serta grant `delete` pada migration `202612080001_week9_presensi_qr.sql`.
+    - Menambahkan SQL seed `202612190001_ukk_rpl_tkj_packages_and_materials.sql` berisi 1 paket soal + 2 materi pembelajaran (tautan video YouTube langsung & referensi modul resmi) untuk masing-masing jurusan **RPL** dan **TKJ**.
 
 ---
 
