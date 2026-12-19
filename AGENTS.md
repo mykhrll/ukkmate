@@ -9,14 +9,12 @@ Proyek ini adalah aplikasi Flutter UKKMate. Setiap progress atau perubahan fitur
    - commit perubahan ke Git
    - update README.md jika ada perubahan fitur atau dokumentasi
    - update AI_DECLARATION.md jika ada perubahan teknis atau penggunaan AI
-   - naikkan versi aplikasi di pubspec.yaml
+   - **JANGAN mengubah versi aplikasi lagi** (`v1.0.0+57`) kecuali user secara eksplisit meminta mengubah versi.
 
-2. Pola versioning yang dipakai:
-   - Gunakan format `x.y.z+build`.
-   - Jangan menaikkan langsung ke `.9` sebagai penutup minor.
-   - Naikkan bertahap dalam minor yang sama sampai mencapai `0.2.99`.
-   - Baru pindah ke `0.3.0` jika user secara eksplisit meminta naik versi minor berikutnya.
-   - Contoh: `0.2.4 -> 0.2.5 -> ... -> 0.2.99 -> 0.3.0`.
+2. Pola versioning yang dipakai (**DIKUNCI di `v1.0.0+57`**):
+   - Versi aplikasi resmi dikunci pada **`1.0.0+57`** (rilis final UAS) di `pubspec.yaml` dan `lib/core/constants/app_version.dart`.
+   - Jangan menaikkan atau mengubah `version:` pada perubahan/bugfix apa pun kecuali user secara eksplisit memerintahkan perubahan versi.
+   - Riwayat sebelum penguncian: `0.2.x` -> `0.3.x` -> `0.4.0`..`0.4.5+56` -> **`1.0.0+57` (Final UAS)**.
 
 3. Commit harus berstruktur dan berkala:
    - Gunakan pesan deskriptif seperti:

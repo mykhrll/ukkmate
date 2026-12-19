@@ -9,7 +9,7 @@ Gunakan dokumen ini sebagai **konteks utama** setiap kali memulai sesi baru deng
 - **Mahasiswa / Pengembang:** Muhamad Khoirul Ramadhan (`2413025012`), Pendidikan Teknologi Informasi, Universitas Lampung.
 - **Repositori Aktif:** `https://github.com/mykhrll/ukkmate` (branch `main`).
 - **Web App Live (GitHub Pages):** `https://mykhrll.github.io/ukkmate/`.
-- **Versi Saat Ini:** `v0.4.5+56` (`pubspec.yaml` & `lib/core/constants/app_version.dart`).
+- **Versi Saat Ini:** `v1.0.0+57` (`pubspec.yaml` & `lib/core/constants/app_version.dart`) — **DIKUNCI** (jangan ubah versi lagi kecuali diminta eksplisit oleh user).
 - **Stack Teknologi:**
   - **Frontend:** Flutter / Dart (Android, iOS, & Web App PWA).
   - **Auth:** Firebase Authentication (Email/Password, Google Sign-In native) + resolusi login 10-digit NISN siswa & 18-digit NIP guru via RPC Supabase (`resolve_login_email`).
@@ -21,7 +21,7 @@ Gunakan dokumen ini sebagai **konteks utama** setiap kali memulai sesi baru deng
 
 ## 2. Aturan Wajib Proyek (Baca `AGENTS.md`)
 Setiap asisten AI **WAJIB** mematuhi `AGENTS.md`:
-1. **Versioning bertahap:** Format `0.2.z+build` (jangan langsung lompat ke `.9` atau `0.3.0` kecuali diminta eksplisit).
+1. **Versi Dikunci:** Versi resmi proyek dikunci pada **`v1.0.0+57`** (Rilis Final UAS). Jangan mengubah versi lagi pada perubahan apa pun kecuali user secara eksplisit memerintahkannya.
 2. **Dokumentasi sinkron:** Setiap ada perubahan fitur/perbaikan, update `README.md`, `AI_DECLARATION.md`, `pubspec.yaml`, dan `lib/core/constants/app_version.dart`.
 3. **Validasi wajib sebelum selesai:** Jalankan `flutter analyze` (`No issues found!`) dan `flutter test` (semua tes lulus).
 4. **Git & GitHub:** Buat commit deskriptif (`feat(v0.2.x): ...`, `fix(v0.2.x): ...`, `docs(v0.2.x): ...`) dan push ke `origin main`. **JANGAN pernah commit** `.env`, `outputs/` (laporan `.docx` lokal), atau file sementara Firebase CLI (`firebase.json`, `.firebase/`, `public/`).
@@ -37,7 +37,7 @@ Setiap asisten AI **WAJIB** mematuhi `AGENTS.md`:
 - `lib/core/theme/theme_service.dart`, `app_colors.dart`, `app_text_styles.dart` — Tema Terang/Gelap/Sistem & warna adaptif.
 - `lib/features/auth/login_screen.dart` — Login terpadu (Email/NISN/NIP + Google Sign-In + `AutofillGroup`) & daftar siswa dengan pilihan jurusan (`RPL`/`TKJ`).
 - `lib/features/guru/` — Portal Guru: `guru_dashboard_screen.dart`, `guru_daftar_asesi_screen.dart`, `guru_bank_soal_screen.dart`, `guru_presensi_scan_screen.dart`, `guru_pengaturan_screen.dart`.
-- `supabase/migrations/` — 9 file migration berurutan (`202611120001` s/d `202612170001`) & `supabase/functions/gemini-chat/index.ts`.
+- `supabase/migrations/` — 12+ file migration berurutan (`202611120001` s/d `202612190004`) & `supabase/functions/gemini-chat/index.ts`.
 - `.github/workflows/` — `supabase_keepalive.yml` (anti auto-pause) & `deploy_web_pages.yml` (deploy Web App ke GitHub Pages).
 
 ---
