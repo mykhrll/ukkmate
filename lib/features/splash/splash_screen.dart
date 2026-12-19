@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
@@ -13,8 +14,9 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
   late final AnimationController _controller;
+  late final AnimationController _waveController;
   late final Animation<double> _logoFade;
   late final Animation<double> _logoScale;
   late final Animation<double> _textFade;
@@ -28,8 +30,12 @@ class _SplashScreenState extends State<SplashScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 2000),
+      duration: const Duration(milliseconds: 2200),
     );
+    _waveController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1400),
+    )..repeat(reverse: true);
 
     _logoFade = CurvedAnimation(
       parent: _controller,
@@ -83,6 +89,7 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void dispose() {
     _navigationTimer?.cancel();
+    _waveController.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -130,34 +137,50 @@ class _SplashScreenState extends State<SplashScreen>
                 opacity: _logoFade,
                 child: ScaleTransition(
                   scale: _logoScale,
-                  child: Container(
-                    padding: const EdgeInsets.all(14),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(28),
-                      color: isDark
-                          ? Colors.white.withValues(alpha: 0.06)
-                          : Colors.white,
-                      boxShadow: [
-                        BoxShadow(
-                          color: AppColors.primaryBlue.withValues(
-                            alpha: isDark ? 0.35 : 0.18,
-                          ),
-                          blurRadius: 36,
-                          spreadRadius: 4,
+                  child: AnimatedBuilder(
+                    animation: _waveController,
+                    builder: (context, child) {
+                      final t = _waveController.value;
+                      final tilt = math.sin(t * math.pi * 2) * 0.06;
+                      final bobY = -math.sin(t * math.pi) * 8.0;
+                      return Transform.translate(
+                        offset: Offset(0, bobY),
+                        child: Transform.rotate(
+                          angle: tilt,
+                          alignment: Alignment.bottomCenter,
+                          child: child,
                         ),
-                      ],
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(20),
-                      child: Image.asset(
-                        'assets/logo.jpeg',
-                        width: 96,
-                        height: 96,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => Icon(
-                          Icons.school_rounded,
-                          size: 80,
-                          color: titleColor,
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: isDark
+                            ? Colors.white.withValues(alpha: 0.08)
+                            : Colors.white,
+                        boxShadow: [
+                          BoxShadow(
+                            color: AppColors.primaryBlue.withValues(
+                              alpha: isDark ? 0.4 : 0.2,
+                            ),
+                            blurRadius: 36,
+                            spreadRadius: 4,
+                          ),
+                        ],
+                      ),
+                      child: ClipOval(
+                        child: Image.asset(
+                          'assets/mascot_miko.jpg',
+                          width: 132,
+                          height: 132,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, __, ___) => Image.asset(
+                            'assets/logo.jpeg',
+                            width: 100,
+                            height: 100,
+                            fit: BoxFit.cover,
+                          ),
                         ),
                       ),
                     ),

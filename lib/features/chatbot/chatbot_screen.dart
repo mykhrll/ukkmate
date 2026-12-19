@@ -66,9 +66,9 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
       messages: [
         _ChatMessage(
           text:
-              'Halo! Saya **UKKMate AI Assistant** 🤖 (Gemini).\n'
+              'Halo! Saya **Miko**, asisten AI **UKKMate** (Gemini).\n'
               'Saya siap membantu Anda mempersiapkan Uji Kompetensi Keahlian (UKK) SMK, membaca foto/file soal, memahami materi RPL/TKJ, hingga mengecek progres belajar Anda.\n\n'
-              'Ada yang bisa saya bantu hari ini?',
+              'Ada yang bisa Miko bantu hari ini?',
           isUser: false,
           timestamp: DateFormatter.getCurrentTimeWib(),
         ),
@@ -626,7 +626,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           children: [
             ClipOval(
               child: Image.asset(
-                'assets/logo.jpeg',
+                'assets/mascot_miko.jpg',
                 width: 36,
                 height: 36,
                 fit: BoxFit.cover,
@@ -638,7 +638,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'UKKMate AI Assistant',
+                    'Miko • UKKMate AI',
                     style: AppTextStyles.subtitle1.copyWith(
                       fontWeight: FontWeight.bold,
                       fontSize: 14,
@@ -794,7 +794,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
           if (!message.isUser) ...[
             const CircleAvatar(
               radius: 16,
-              backgroundImage: AssetImage('assets/logo.jpeg'),
+              backgroundImage: AssetImage('assets/mascot_miko.jpg'),
             ),
             const SizedBox(width: 8),
           ],

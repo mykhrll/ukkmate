@@ -93,10 +93,18 @@ class _FloatingChatButtonState extends State<FloatingChatButton>
           backgroundColor: AppColors.primaryBlue,
           elevation: 6,
           shape: const CircleBorder(),
-          child: const Icon(
-            Icons.smart_toy_outlined,
-            color: Colors.white,
-            size: 26,
+          child: ClipOval(
+            child: Image.asset(
+              'assets/mascot_miko.jpg',
+              width: 52,
+              height: 52,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => const Icon(
+                Icons.smart_toy_outlined,
+                color: Colors.white,
+                size: 26,
+              ),
+            ),
           ),
         ),
       ),

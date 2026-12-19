@@ -64,7 +64,15 @@ class _MateriScreenState extends State<MateriScreen> {
               ? 'Materi disimpan ke daftar bookmark.'
               : 'Materi dihapus dari daftar bookmark.',
         ),
-        duration: const Duration(seconds: 2),
+        action: _savedIds.contains(id)
+            ? SnackBarAction(
+                label: 'Lihat',
+                onPressed: () {
+                  if (mounted) setState(() => _onlySaved = true);
+                },
+              )
+            : null,
+        duration: const Duration(seconds: 3),
       ),
     );
   }
@@ -413,31 +421,68 @@ class _MateriScreenState extends State<MateriScreen> {
   }
 
   Widget _buildCategoryChips() {
+    final bookmarkChip = ChoiceChip(
+      avatar: Icon(
+        _onlySaved ? Icons.bookmark : Icons.bookmark_border,
+        size: 16,
+        color: _onlySaved ? Colors.white : AppColors.primaryBlue,
+      ),
+      label: Text('Tersimpan (${_savedIds.length})'),
+      selected: _onlySaved,
+      onSelected: (val) => setState(() => _onlySaved = val),
+      selectedColor: AppColors.primaryBlue,
+      backgroundColor: AppColors.adaptiveCard(context),
+      showCheckmark: false,
+      labelStyle: TextStyle(
+        color: _onlySaved
+            ? Colors.white
+            : AppColors.adaptiveTextPrimary(context),
+        fontWeight: FontWeight.bold,
+        fontSize: 12,
+      ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(
+          color: _onlySaved
+              ? Colors.transparent
+              : AppColors.adaptiveBorder(context),
+        ),
+      ),
+    );
+
     if (_lockedMajor != null) {
-      return Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: AppColors.infoBlueBg,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Icon(
-              Icons.lock_outline,
-              size: 14,
-              color: AppColors.infoBlueText,
+      return Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.infoBlueBg,
+              borderRadius: BorderRadius.circular(12),
             ),
-            const SizedBox(width: 6),
-            Text(
-              'Jurusan Terkunci: $_lockedMajor',
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.infoBlueText,
-                fontWeight: FontWeight.bold,
-              ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Icon(
+                  Icons.lock_outline,
+                  size: 14,
+                  color: AppColors.infoBlueText,
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  'Jurusan Terkunci: $_lockedMajor',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.infoBlueText,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          bookmarkChip,
+        ],
       );
     }
 
@@ -450,18 +495,21 @@ class _MateriScreenState extends State<MateriScreen> {
             if (i > 0) const SizedBox(width: 8),
             ChoiceChip(
               label: Text(categories[i]),
-              selected: _selectedCategory == categories[i],
+              selected: _selectedCategory == categories[i] && !_onlySaved,
               onSelected: (_) {
-                setState(() => _selectedCategory = categories[i]);
+                setState(() {
+                  _onlySaved = false;
+                  _selectedCategory = categories[i];
+                });
               },
               selectedColor: AppColors.primaryBlue,
               backgroundColor: AppColors.adaptiveCard(context),
               showCheckmark: false,
               labelStyle: TextStyle(
-                color: _selectedCategory == categories[i]
+                color: _selectedCategory == categories[i] && !_onlySaved
                     ? Colors.white
                     : AppColors.adaptiveTextPrimary(context),
-                fontWeight: _selectedCategory == categories[i]
+                fontWeight: _selectedCategory == categories[i] && !_onlySaved
                     ? FontWeight.bold
                     : FontWeight.normal,
                 fontSize: 12,
@@ -469,13 +517,15 @@ class _MateriScreenState extends State<MateriScreen> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
                 side: BorderSide(
-                  color: _selectedCategory == categories[i]
+                  color: _selectedCategory == categories[i] && !_onlySaved
                       ? Colors.transparent
                       : AppColors.adaptiveBorder(context),
                 ),
               ),
             ),
           ],
+          const SizedBox(width: 8),
+          bookmarkChip,
         ],
       ),
     );
