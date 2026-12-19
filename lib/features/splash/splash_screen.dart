@@ -1,9 +1,9 @@
 import 'dart:async';
-import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
+import 'package:ukkmate/core/widgets/miko_mascot_widget.dart';
 import 'package:ukkmate/features/auth/login_screen.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -14,9 +14,8 @@ class SplashScreen extends StatefulWidget {
 }
 
 class _SplashScreenState extends State<SplashScreen>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
-  late final AnimationController _waveController;
   late final Animation<double> _logoFade;
   late final Animation<double> _logoScale;
   late final Animation<double> _textFade;
@@ -32,10 +31,6 @@ class _SplashScreenState extends State<SplashScreen>
       vsync: this,
       duration: const Duration(milliseconds: 2200),
     );
-    _waveController = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
 
     _logoFade = CurvedAnimation(
       parent: _controller,
@@ -89,7 +84,6 @@ class _SplashScreenState extends State<SplashScreen>
   @override
   void dispose() {
     _navigationTimer?.cancel();
-    _waveController.dispose();
     _controller.dispose();
     super.dispose();
   }
@@ -137,53 +131,40 @@ class _SplashScreenState extends State<SplashScreen>
                 opacity: _logoFade,
                 child: ScaleTransition(
                   scale: _logoScale,
-                  child: AnimatedBuilder(
-                    animation: _waveController,
-                    builder: (context, child) {
-                      final t = _waveController.value;
-                      final tilt = math.sin(t * math.pi * 2) * 0.06;
-                      final bobY = -math.sin(t * math.pi) * 8.0;
-                      return Transform.translate(
-                        offset: Offset(0, bobY),
-                        child: Transform.rotate(
-                          angle: tilt,
-                          alignment: Alignment.bottomCenter,
-                          child: child,
-                        ),
-                      );
-                    },
-                    child: Container(
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: isDark
-                            ? Colors.white.withValues(alpha: 0.08)
-                            : Colors.white,
-                        boxShadow: [
-                          BoxShadow(
-                            color: AppColors.primaryBlue.withValues(
-                              alpha: isDark ? 0.4 : 0.2,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(26),
+                          color: isDark
+                              ? Colors.white.withValues(alpha: 0.08)
+                              : Colors.white,
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.primaryBlue.withValues(
+                                alpha: isDark ? 0.35 : 0.18,
+                              ),
+                              blurRadius: 32,
+                              spreadRadius: 3,
                             ),
-                            blurRadius: 36,
-                            spreadRadius: 4,
-                          ),
-                        ],
-                      ),
-                      child: ClipOval(
-                        child: Image.asset(
-                          'assets/mascot_miko.jpg',
-                          width: 132,
-                          height: 132,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => Image.asset(
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(18),
+                          child: Image.asset(
                             'assets/logo.jpeg',
-                            width: 100,
-                            height: 100,
+                            width: 92,
+                            height: 92,
                             fit: BoxFit.cover,
                           ),
                         ),
                       ),
-                    ),
+                      const SizedBox(width: 8),
+                      const MikoMascotWidget(size: 108),
+                    ],
                   ),
                 ),
               ),

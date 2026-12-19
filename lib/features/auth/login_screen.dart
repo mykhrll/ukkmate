@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show PostgrestException;
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
+import 'package:ukkmate/core/widgets/miko_mascot_widget.dart';
 import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/services/session_cookie_service.dart';
 import 'package:ukkmate/features/guru/guru_navigation.dart';
@@ -1106,7 +1107,46 @@ class _LoginScreenState extends State<LoginScreen> {
             color: AppColors.textSecondary,
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 16),
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            color: AppColors.adaptiveCard(context),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: AppColors.primaryBlue.withValues(alpha: 0.35),
+            ),
+          ),
+          child: Row(
+            children: [
+              const MikoMascotWidget(size: 76, showShadow: false),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Kenalan dengan Miko! 👋',
+                      style: AppTextStyles.subtitle1.copyWith(
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.adaptiveTextPrimary(context),
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Miko adalah maskot & asisten AI UKKMate yang siap menemani belajar, latihan soal, dan persiapan UKK kamu!',
+                      style: AppTextStyles.caption.copyWith(
+                        color: AppColors.adaptiveTextSecondary(context),
+                        height: 1.35,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
         _buildRegisterSyncCard(),
         const SizedBox(height: 24),
         _buildRegisterForm(),

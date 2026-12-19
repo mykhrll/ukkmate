@@ -50,19 +50,19 @@ void main() {
 
       await tester.pumpWidget(const MaterialApp(home: MainNavigation()));
       await tester.pump();
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
 
       expect(find.text('Menu Beranda'), findsOneWidget);
       expect(find.text('PANDUAN DASAR • 1 DARI 5'), findsOneWidget);
 
       await tester.tap(find.text('Lanjut'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('Menu Latihan'), findsOneWidget);
       expect(find.text('PANDUAN DASAR • 2 DARI 5'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.close));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
 
       expect(find.text('PANDUAN DASAR • 2 DARI 5'), findsNothing);
     },
@@ -460,7 +460,7 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(theme: ThemeData.dark(), home: const ChatBotScreen()),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
 
       await tester.enterText(
         find.byType(TextField),
@@ -469,7 +469,7 @@ void main() {
       await tester.tap(find.byIcon(Icons.send_rounded));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 1200));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 400));
       expect(find.textContaining('Ringkasan Progres Akun Anda'), findsOneWidget);
       expect(find.textContaining('Rina RPL'), findsOneWidget);
 
@@ -491,14 +491,14 @@ void main() {
       await tester.pumpWidget(
         MaterialApp(theme: ThemeData.dark(), home: const ChatBotScreen()),
       );
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(find.byIcon(Icons.tune));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Pengaturan Model AI Gemini'), findsOneWidget);
       await tester.tap(find.text('Selesai'));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
       await tester.tap(find.byIcon(Icons.history));
-      await tester.pumpAndSettle();
+      await tester.pump(const Duration(milliseconds: 500));
       expect(find.text('Riwayat Obrolan AI'), findsOneWidget);
     },
   );

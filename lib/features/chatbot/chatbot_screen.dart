@@ -9,6 +9,7 @@ import 'package:ukkmate/core/services/backend_config.dart';
 import 'package:ukkmate/core/theme/app_colors.dart';
 import 'package:ukkmate/core/theme/app_text_styles.dart';
 import 'package:ukkmate/core/utils/date_formatter.dart';
+import 'package:ukkmate/core/widgets/miko_mascot_widget.dart';
 
 class ChatBotScreen extends StatefulWidget {
   const ChatBotScreen({super.key});
@@ -624,14 +625,7 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
         titleSpacing: 0,
         title: Row(
           children: [
-            ClipOval(
-              child: Image.asset(
-                'assets/mascot_miko.jpg',
-                width: 36,
-                height: 36,
-                fit: BoxFit.cover,
-              ),
-            ),
+            const MikoMascotWidget(size: 40, showShadow: false),
             const SizedBox(width: 10),
             Expanded(
               child: Column(
@@ -792,11 +786,8 @@ class _ChatBotScreenState extends State<ChatBotScreen> {
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
           if (!message.isUser) ...[
-            const CircleAvatar(
-              radius: 16,
-              backgroundImage: AssetImage('assets/mascot_miko.jpg'),
-            ),
-            const SizedBox(width: 8),
+            const MikoMascotWidget(size: 38, showShadow: false),
+            const SizedBox(width: 6),
           ],
           Flexible(
             child: Column(

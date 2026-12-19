@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:ukkmate/core/theme/app_colors.dart';
+import 'package:ukkmate/core/widgets/miko_mascot_widget.dart';
 import 'package:ukkmate/features/chatbot/chatbot_screen.dart';
 
 /// A floating action button for the AI chatbot assistant.
@@ -80,33 +80,16 @@ class _FloatingChatButtonState extends State<FloatingChatButton>
           ),
         );
       },
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 16, right: 4),
-        child: FloatingActionButton(
-          onPressed: widget.onPressed ??
-              () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ChatBotScreen()),
-                );
-              },
-          backgroundColor: AppColors.primaryBlue,
-          elevation: 6,
-          shape: const CircleBorder(),
-          child: ClipOval(
-            child: Image.asset(
-              'assets/mascot_miko.jpg',
-              width: 52,
-              height: 52,
-              fit: BoxFit.cover,
-              errorBuilder: (_, _, _) => const Icon(
-                Icons.smart_toy_outlined,
-                color: Colors.white,
-                size: 26,
-              ),
-            ),
-          ),
-        ),
+      child: GestureDetector(
+        onTap:
+            widget.onPressed ??
+            () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ChatBotScreen()),
+              );
+            },
+        child: const MikoMascotWidget(size: 72),
       ),
     );
   }
@@ -131,8 +114,8 @@ class _DraggableFloatingChatButtonState
   Widget build(BuildContext context) {
     return LayoutBuilder(
       builder: (context, constraints) {
-        const double buttonSize = 56;
-        const double edgePadding = 16;
+        const double buttonSize = 72;
+        const double edgePadding = 8;
         final topPadding = MediaQuery.of(context).padding.top + 12;
         final maxX = (constraints.maxWidth - buttonSize - edgePadding).clamp(
           edgePadding,
