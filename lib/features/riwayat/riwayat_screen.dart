@@ -489,6 +489,111 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
     );
   }
 
+  Future<void> _confirmDeleteResult(Map<String, dynamic> item) async {
+    final id = item['id']?.toString() ?? '';
+    final title = item['package_title'] as String? ?? 'Simulasi UKK';
+    final synced = item['synced'] != false;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.adaptiveCard(ctx),
+        title: Text('Hapus Riwayat Ujian?', style: AppTextStyles.headline3),
+        content: Text(
+          'Riwayat "$title" akan dihapus dari akun Anda dan juga tidak lagi tampil di Portal Guru.',
+          style: AppTextStyles.bodyText.copyWith(
+            color: AppColors.adaptiveTextSecondary(ctx),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || id.isEmpty) return;
+    try {
+      await BackendConfig().deleteExamResult(id: id, synced: synced);
+      if (!mounted) return;
+      await _loadHistory();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Riwayat ujian berhasil dihapus.'),
+          backgroundColor: AppColors.primaryGreen,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menghapus riwayat: $e'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+  }
+
+  Future<void> _confirmClearAllResults() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppColors.adaptiveCard(ctx),
+        title: Text('Hapus Semua Riwayat?', style: AppTextStyles.headline3),
+        content: Text(
+          'Seluruh riwayat simulasi ujian Anda akan dihapus dari server dan cache lokal, serta tidak lagi tampil di Portal Guru.',
+          style: AppTextStyles.bodyText.copyWith(
+            color: AppColors.adaptiveTextSecondary(ctx),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus Semua'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    try {
+      await BackendConfig().clearAllExamResults();
+      if (!mounted) return;
+      await _loadHistory();
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Semua riwayat ujian berhasil dihapus.'),
+          backgroundColor: AppColors.primaryGreen,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Gagal menghapus semua riwayat: $e'),
+          backgroundColor: Colors.redAccent,
+        ),
+      );
+    }
+  }
+
   Widget _buildHistoryList(List<Map<String, dynamic>> items) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -500,11 +605,35 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
               'Riwayat Ujian Terakhir',
               style: AppTextStyles.headline3.copyWith(fontSize: 16),
             ),
-            Text(
-              '${items.length} Total',
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.textSecondary,
-              ),
+            Row(
+              children: [
+                Text(
+                  '${items.length} Total',
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                if (items.isNotEmpty) ...[
+                  const SizedBox(width: 8),
+                  TextButton.icon(
+                    onPressed: _confirmClearAllResults,
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.redAccent,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 4,
+                      ),
+                      minimumSize: Size.zero,
+                      tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                    ),
+                    icon: const Icon(Icons.delete_sweep_outlined, size: 16),
+                    label: const Text(
+                      'Hapus Semua',
+                      style: TextStyle(fontSize: 12),
+                    ),
+                  ),
+                ],
+              ],
             ),
           ],
         ),
@@ -653,6 +782,18 @@ class _RiwayatScreenState extends State<RiwayatScreen> {
                 style: AppTextStyles.caption.copyWith(
                   color: AppColors.textSecondary,
                   fontSize: 10,
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                onPressed: () => _confirmDeleteResult(item),
+                tooltip: 'Hapus riwayat ini',
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                icon: const Icon(
+                  Icons.delete_outline,
+                  color: Colors.redAccent,
+                  size: 20,
                 ),
               ),
             ],

@@ -38,6 +38,10 @@ class OfflineSyncService {
     final list = await getCachedExamResults();
     await cacheExamResults(list.where((e) => e['synced'] != false).toList());
   }
+  Future<void> removeExamResultById(String id) async {
+    final list = await getCachedExamResults();
+    await cacheExamResults(list.where((e) => e['id']?.toString() != id).toList());
+  }
   Future<void> cacheExamPackages(List<dynamic> data, {bool markSynced = false}) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_pkg, jsonEncode(data));

@@ -553,6 +553,55 @@ class BackendConfig {
     }
   }
 
+  Future<void> deleteExamResult({
+    required String id,
+    bool synced = true,
+  }) async {
+    if (synced && _initialized && currentUser != null) {
+      final profile = await getCurrentProfile();
+      if (profile != null && profile['id'] != null) {
+        await client
+            .from('exam_results')
+            .delete()
+            .eq('id', id)
+            .eq('user_id', profile['id']);
+      }
+    }
+    await _offlineSync.removeExamResultById(id);
+    final queue = await _offlineSync.getPendingQueue();
+    final filteredQueue = queue.where((item) {
+      if (item['type'] != 'exam_result') return true;
+      final payload = item['payload'];
+      if (payload is Map && payload['local_id']?.toString() == id) {
+        return false;
+      }
+      return item['id']?.toString() != id;
+    }).toList();
+    if (filteredQueue.length != queue.length) {
+      await _offlineSync.replacePendingQueue(filteredQueue);
+    }
+  }
+
+  Future<void> clearAllExamResults() async {
+    if (_initialized && currentUser != null) {
+      final profile = await getCurrentProfile();
+      if (profile != null && profile['id'] != null) {
+        await client
+            .from('exam_results')
+            .delete()
+            .eq('user_id', profile['id']);
+      }
+    }
+    await _offlineSync.cacheExamResults(const []);
+    final queue = await _offlineSync.getPendingQueue();
+    final filteredQueue = queue
+        .where((item) => item['type'] != 'exam_result')
+        .toList();
+    if (filteredQueue.length != queue.length) {
+      await _offlineSync.replacePendingQueue(filteredQueue);
+    }
+  }
+
   Future<void> updatePassword(String password) async {
     if (password.length < 8) {
       throw ArgumentError('Kata sandi minimal 8 karakter.');

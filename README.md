@@ -8,7 +8,7 @@
 > **Nama:** Muhamad Khoirul Ramadhan  
 > **NPM:** 2413025012  
 > **Program Studi:** Pendidikan Teknologi Informasi  
-> **Versi Aplikasi:** v0.4.4+55
+> **Versi Aplikasi:** v0.4.5+56
 > **Tautan Repositori:** https://github.com/mykhrll/ukkmate  
 
 ---
@@ -233,7 +233,7 @@ Berikut adalah dokumentasi tangkapan layar antarmuka pengguna (*user interface*)
     - Memperbaiki sinkronisasi profil & jurusan saat **mode offline** (`BackendConfig.getCurrentProfile()`, `getLockedStudentMajor()`, dan penanda `offline_packages_synced` di `OfflineSyncService`) agar nama akun, jurusan terkunci (`RPL`/`TKJ`), serta daftar paket kosong/terfilter tetap akurat saat offline.
     - Memperbarui `DateFormatter.getCurrentFullDateWithWib()` dan `HomeScreen` dengan timer real-time (`HH:mm:ss WIB`) yang responsif di dalam kartu biru, merapikan header `LatihanMandiriScreen` agar tidak melebihi batas layar, mengubah tombol Chatbot menjadi `DraggableFloatingChatButton` (bisa digeser & tidak keluar layar), menyinkronkan foto profil user + logo UKKMate di `ChatBotScreen`, serta menambahkan parser Markdown (`**bold**`, bullet `•`, `` `code` ``) agar tidak muncul tanda bintang mentah.
 
-36. **Rilis Pra-Final v0.4.0 – v0.4.4+55 (Minggu UAS — Menuju v1.0.0):**
+36. **Rilis Pra-Final v0.4.0 – v0.4.5+56 (Minggu UAS — Menuju v1.0.0):**
     - Memperbaiki `OfflineSyncService.clearAll()` agar proses logout hanya menghapus cache `offline_*` tanpa mereset preferensi tema aplikasi, status tur panduan (`has_seen_menu_tour` / `has_seen_guru_menu_tour`), izin perangkat, maupun riwayat obrolan (reset ke default hanya terjadi saat aplikasi di-uninstall/install ulang).
     - Memperbaiki overflow tombol *Lihat Kalender* di `TugasScreen`, mengaktifkan tombol sortir *Tenggat Waktu* (`TugasScreen`), tombol filter `Icons.tune` + sortir `Terbaru` + kartu *Akses Modul Premium* (`MateriScreen`), serta tombol titik tiga (`Icons.more_horiz`) di `StatsCard` Beranda.
     - Menyelaraskan warna track progress `StatsCard` & `CompetencyCard` menggunakan `AppColors.adaptiveBorder(context)` agar tetap harmonis di Mode Gelap.
