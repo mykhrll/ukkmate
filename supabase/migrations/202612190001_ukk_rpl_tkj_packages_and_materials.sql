@@ -173,7 +173,7 @@ values
     'Video Tutorial UKK RPL: Laravel MVC & RESTful API',
     'RPL - Pemrograman Web',
     'Video pembelajaran terstruktur membahas arsitektur MVC, routing, controller, migrasi database, serta pembuatan endpoint RESTful API untuk persiapan Uji Kompetensi Keahlian (UKK) RPL.',
-    'https://www.youtube.com/results?search_query=tutorial+laravel+rest+api+bahasa+indonesia'
+    'https://www.youtube.com/watch?v=244b8-Yf-I8'
   ),
   (
     '44444444-4444-4444-8444-444444440102',
@@ -189,7 +189,7 @@ values
     'Video Praktikum UKK TKJ: VLAN & Inter-VLAN Routing MikroTik',
     'TKJ - Jaringan Komputer',
     'Video panduan praktikum konfigurasi VLAN ID 802.1Q, trunk port, IP gateway, DHCP Server, serta pengujian koneksi antar VLAN pada Winbox MikroTik sesuai kisi-kisi UKK TKJ.',
-    'https://www.youtube.com/results?search_query=tutorial+inter+vlan+routing+mikrotik+smk+tkj'
+    'https://www.youtube.com/watch?v=8-tBpQT-xy0'
   ),
   (
     '44444444-4444-4444-8444-444444440202',
