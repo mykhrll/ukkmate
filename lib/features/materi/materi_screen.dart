@@ -17,6 +17,8 @@ class _MateriScreenState extends State<MateriScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
   String _selectedCategory = 'Semua';
+  String _sortMode = 'newest'; // newest | oldest | title
+  bool _onlyWithFile = false;
   String? _lockedMajor;
 
   @override
@@ -126,8 +128,26 @@ class _MateriScreenState extends State<MateriScreen> {
                         title.contains(query) ||
                         content.contains(query) ||
                         category.toLowerCase().contains(query);
-                    return matchesMajor && matchesCategory && matchesQuery;
+                    final hasFile =
+                        (material['link'] as String?)?.isNotEmpty == true;
+                    return matchesMajor &&
+                        matchesCategory &&
+                        matchesQuery &&
+                        (!_onlyWithFile || hasFile);
                   }).toList();
+                  filteredMaterials.sort((a, b) {
+                    if (_sortMode == 'title') {
+                      return (a['title'] as String? ?? '')
+                          .toLowerCase()
+                          .compareTo((b['title'] as String? ?? '').toLowerCase());
+                    }
+                    if (_sortMode == 'oldest') {
+                      return (a['created_at']?.toString() ?? '')
+                          .compareTo(b['created_at']?.toString() ?? '');
+                    }
+                    return (b['created_at']?.toString() ?? '')
+                        .compareTo(a['created_at']?.toString() ?? '');
+                  });
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -317,7 +337,16 @@ class _MateriScreenState extends State<MateriScreen> {
                     setState(() => _searchQuery = '');
                   },
                 )
-              : const Icon(Icons.tune, color: AppColors.textSecondary),
+              : IconButton(
+                  icon: Icon(
+                    Icons.tune,
+                    color: _onlyWithFile || _sortMode != 'newest'
+                        ? AppColors.primaryBlue
+                        : AppColors.textSecondary,
+                  ),
+                  tooltip: 'Filter & Urutkan Materi',
+                  onPressed: _showFilterSheet,
+                ),
         ),
       ),
     );
@@ -420,18 +449,33 @@ class _MateriScreenState extends State<MateriScreen> {
             ),
           ],
         ),
-        Row(
-          children: [
-            const Icon(Icons.sort, color: AppColors.textSecondary, size: 14),
-            const SizedBox(width: 4),
-            Text(
-              'Terbaru',
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.textSecondary,
-                fontSize: 11,
-              ),
+        InkWell(
+          onTap: _showFilterSheet,
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.sort,
+                  color: AppColors.adaptiveTextSecondary(context),
+                  size: 14,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  switch (_sortMode) {
+                    'oldest' => 'Terlama',
+                    'title' => 'Judul A-Z',
+                    _ => 'Terbaru',
+                  },
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.adaptiveTextSecondary(context),
+                    fontSize: 11,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ],
     );
@@ -613,8 +657,101 @@ class _MateriScreenState extends State<MateriScreen> {
     );
   }
 
+  Future<void> _showFilterSheet() async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.adaptiveCard(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setSheetState) => SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Filter & Urutkan Materi',
+                  style: AppTextStyles.headline3.copyWith(
+                    color: AppColors.adaptiveTextPrimary(ctx),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  children: [
+                    ChoiceChip(
+                      label: const Text('Terbaru'),
+                      selected: _sortMode == 'newest',
+                      onSelected: (_) {
+                        setState(() => _sortMode = 'newest');
+                        setSheetState(() {});
+                      },
+                    ),
+                    ChoiceChip(
+                      label: const Text('Terlama'),
+                      selected: _sortMode == 'oldest',
+                      onSelected: (_) {
+                        setState(() => _sortMode = 'oldest');
+                        setSheetState(() {});
+                      },
+                    ),
+                    ChoiceChip(
+                      label: const Text('Judul A-Z'),
+                      selected: _sortMode == 'title',
+                      onSelected: (_) {
+                        setState(() => _sortMode = 'title');
+                        setSheetState(() {});
+                      },
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(
+                    'Hanya materi dengan berkas/tautan',
+                    style: AppTextStyles.bodyText2.copyWith(
+                      color: AppColors.adaptiveTextPrimary(ctx),
+                    ),
+                  ),
+                  value: _onlyWithFile,
+                  onChanged: (val) {
+                    setState(() => _onlyWithFile = val);
+                    setSheetState(() {});
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildPremiumCard() {
-    return Container(
+    return InkWell(
+      onTap: () {
+        showDialog<void>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            title: const Text('Akses Modul UKKMate'),
+            content: const Text(
+              'Seluruh modul pembelajaran, video tutorial, dan bank soal UKK RPL/TKJ di UKKMate dapat diakses gratis oleh siswa terdaftar.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: const Text('Mengerti'),
+              ),
+            ],
+          ),
+        );
+      },
+      borderRadius: BorderRadius.circular(16),
+      child: Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         gradient: LinearGradient(
@@ -663,6 +800,7 @@ class _MateriScreenState extends State<MateriScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

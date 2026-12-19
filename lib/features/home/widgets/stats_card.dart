@@ -8,12 +8,14 @@ class StatsCard extends StatelessWidget {
   final int averageScore;
   final int totalQuestionsAnswered;
   final int completedSessions;
+  final VoidCallback? onMoreTap;
 
   const StatsCard({
     super.key,
     this.averageScore = 0,
     this.totalQuestionsAnswered = 0,
     this.completedSessions = 0,
+    this.onMoreTap,
   });
 
   @override
@@ -28,7 +30,16 @@ class StatsCard extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Text('Statistik Belajar Anda', style: AppTextStyles.headline3),
-              const Icon(Icons.more_horiz, color: AppColors.textSecondary),
+              IconButton(
+                icon: Icon(
+                  Icons.more_horiz,
+                  color: AppColors.adaptiveTextSecondary(context),
+                ),
+                onPressed: onMoreTap,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints(),
+                tooltip: 'Opsi Statistik',
+              ),
             ],
           ),
           const SizedBox(height: 24),
@@ -52,7 +63,7 @@ class StatsCard extends StatelessWidget {
                 ),
                 circularStrokeCap: CircularStrokeCap.round,
                 progressColor: AppColors.primaryBlue,
-                backgroundColor: AppColors.borderLight,
+                backgroundColor: AppColors.adaptiveBorder(context),
               ),
               const SizedBox(width: 24),
               Expanded(

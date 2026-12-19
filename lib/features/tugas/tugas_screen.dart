@@ -17,6 +17,7 @@ class _TugasScreenState extends State<TugasScreen> {
   late Future<List<Map<String, dynamic>>> _tasksFuture;
   String? _uploadingTaskId;
   int _selectedFilter = 0; // 0: Semua, 1: Dalam Proses, 2: Selesai, 3: Terlewat
+  String _sortMode = 'due_date'; // due_date | title | newest
   bool _reminderEnabled = true;
 
   @override
@@ -130,6 +131,19 @@ class _TugasScreenState extends State<TugasScreen> {
                       _ => true,
                     };
                   }).toList();
+                  filteredTasks.sort((a, b) {
+                    if (_sortMode == 'title') {
+                      return (a['title'] as String? ?? '')
+                          .toLowerCase()
+                          .compareTo((b['title'] as String? ?? '').toLowerCase());
+                    }
+                    if (_sortMode == 'newest') {
+                      return (b['created_at']?.toString() ?? '')
+                          .compareTo(a['created_at']?.toString() ?? '');
+                    }
+                    return (a['due_date']?.toString() ?? '9999')
+                        .compareTo(b['due_date']?.toString() ?? '9999');
+                  });
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
@@ -309,24 +323,29 @@ class _TugasScreenState extends State<TugasScreen> {
               borderRadius: BorderRadius.circular(12),
             ),
             child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Row(
-                  children: [
-                    const Icon(
-                      Icons.access_time,
-                      color: Colors.white,
-                      size: 16,
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      'Tenggat terdekat: Besok, 23:59 WIB',
-                      style: AppTextStyles.caption.copyWith(
+                Expanded(
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.access_time,
                         color: Colors.white,
+                        size: 16,
                       ),
-                    ),
-                  ],
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Tenggat terdekat: Besok, 23:59 WIB',
+                          style: AppTextStyles.caption.copyWith(
+                            color: Colors.white,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
+                const SizedBox(width: 8),
                 InkWell(
                   onTap: () {
                     showModalBottomSheet<void>(
@@ -473,18 +492,41 @@ class _TugasScreenState extends State<TugasScreen> {
             ),
           ],
         ),
-        Row(
-          children: [
-            const Icon(Icons.sort, color: AppColors.textSecondary, size: 14),
-            const SizedBox(width: 4),
-            Text(
-              'Tenggat Waktu',
-              style: AppTextStyles.caption.copyWith(
-                color: AppColors.textSecondary,
-                fontSize: 11,
-              ),
+        InkWell(
+          onTap: () {
+            setState(() {
+              _sortMode = switch (_sortMode) {
+                'due_date' => 'title',
+                'title' => 'newest',
+                _ => 'due_date',
+              };
+            });
+          },
+          borderRadius: BorderRadius.circular(8),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+            child: Row(
+              children: [
+                Icon(
+                  Icons.sort,
+                  color: AppColors.adaptiveTextSecondary(context),
+                  size: 14,
+                ),
+                const SizedBox(width: 4),
+                Text(
+                  switch (_sortMode) {
+                    'title' => 'Judul A-Z',
+                    'newest' => 'Terbaru',
+                    _ => 'Tenggat Waktu',
+                  },
+                  style: AppTextStyles.caption.copyWith(
+                    color: AppColors.adaptiveTextSecondary(context),
+                    fontSize: 11,
+                  ),
+                ),
+              ],
             ),
-          ],
+          ),
         ),
       ],
     );

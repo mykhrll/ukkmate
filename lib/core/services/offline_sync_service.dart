@@ -77,6 +77,17 @@ class OfflineSyncService {
     final m = await getCachedMaterials(), t = await getCachedTasks(), r = await getCachedExamResults(), q = await getPendingQueue(), ls = await getLastSyncAt();
     return OfflineStats(cachedMaterialsCount: m.length, cachedTasksCount: t.length, cachedResultsCount: r.length, pendingQueueCount: q.length, lastSyncAt: ls);
   }
-  Future<void> clearAll() async => (await SharedPreferences.getInstance()).clear();
+  /// Clears only offline cache data on logout, preserving user preferences
+  /// (theme mode, onboarding tour status, permissions flag, and chat history).
+  Future<void> clearAll() async {
+    final prefs = await SharedPreferences.getInstance();
+    final keysToRemove = prefs
+        .getKeys()
+        .where((k) => k.startsWith('offline_'))
+        .toList();
+    for (final key in keysToRemove) {
+      await prefs.remove(key);
+    }
+  }
   List<Map<String, dynamic>> _decode(String? s) => s == null ? [] : List<Map<String, dynamic>>.from(jsonDecode(s));
 }

@@ -72,6 +72,7 @@ class CompetencyCard extends StatelessWidget {
           for (int i = 0; i < displayMetrics.length; i++) ...[
             if (i > 0) const SizedBox(height: 16),
             _buildCompetencyItem(
+              context: context,
               title: displayMetrics[i].title,
               percent: displayMetrics[i].percent.clamp(0.0, 1.0),
               color: displayMetrics[i].color,
@@ -83,6 +84,7 @@ class CompetencyCard extends StatelessWidget {
   }
 
   Widget _buildCompetencyItem({
+    required BuildContext context,
     required String title,
     required double percent,
     required Color color,
@@ -116,7 +118,7 @@ class CompetencyCard extends StatelessWidget {
           percent: percent,
           barRadius: const Radius.circular(4),
           progressColor: color,
-          backgroundColor: AppColors.borderLight,
+          backgroundColor: AppColors.adaptiveBorder(context),
         ),
       ],
     );

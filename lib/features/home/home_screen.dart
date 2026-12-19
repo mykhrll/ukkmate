@@ -135,6 +135,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 averageScore: _averageScore,
                 totalQuestionsAnswered: _totalQuestionsAnswered,
                 completedSessions: _examResults.length,
+                onMoreTap: () => _showStatsOptionsSheet(context),
               ),
               const SizedBox(height: 32),
               CompetencyCard(
@@ -482,6 +483,55 @@ class _HomeScreenState extends State<HomeScreen> {
                     },
                   ),
                 ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _showStatsOptionsSheet(BuildContext context) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.adaptiveCard(context),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.history, color: AppColors.primaryBlue),
+                title: Text(
+                  'Lihat Riwayat Ujian Lengkap',
+                  style: TextStyle(color: AppColors.adaptiveTextPrimary(ctx)),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  if (widget.onNavigateTab != null) {
+                    widget.onNavigateTab!(2);
+                  } else {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const RiwayatScreen()),
+                    );
+                  }
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.refresh, color: AppColors.primaryGreen),
+                title: Text(
+                  'Muat Ulang Statistik',
+                  style: TextStyle(color: AppColors.adaptiveTextPrimary(ctx)),
+                ),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _loadDashboardData();
+                },
+              ),
             ],
           ),
         ),
